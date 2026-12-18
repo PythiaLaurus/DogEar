@@ -84,6 +84,11 @@ class FakeTrayService implements TrayService {
     visibilityCalls.add(visible);
     this.visible = visible;
   }
+
+  @override
+  void dispose() {
+    initialized = false;
+  }
 }
 
 class FakeAutostartService implements AutostartService {
@@ -141,20 +146,13 @@ class FakeWindowService implements WindowService {
   @override
   int foregroundWindowHandle = 10;
 
-  @override
-  int activeWindowHandle = 10;
-
   ToggleTopmostResult nextToggle = const ToggleTopmostResult(
     windowHandle: 100,
     shouldTopmost: true,
     isSuccess: true,
   );
   String? processName = 'notepad.exe';
-  bool docked = false;
   final List<int> foregroundCalls = [];
-
-  @override
-  bool isWindowDocked(int windowHandle) => docked;
 
   @override
   String? getProcessName(int windowHandle) => processName;

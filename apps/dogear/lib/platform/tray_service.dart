@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tray_manager/tray_manager.dart';
 
@@ -12,16 +14,18 @@ abstract interface class TrayService {
   });
 
   Future<void> setVisible(bool visible);
+
+  void dispose();
 }
 
 class TrayManagerService implements TrayService {
   static const String iconPath = 'assets/system/tray_icon.ico';
 
+  TrayIcon? _trayIcon;
+  Menu? _menu;
+  ListenerId? _trayListenerId;
+  final List<({MenuItem item, ListenerId listenerId})> _menuItems = [];
   bool _initialized = false;
-  Future<void> Function()? _onShow;
-  Future<void> Function()? _onHide;
-  Future<void> Function()? _onExit;
-  _TrayListener? _listener;
 
   @override
   Future<void> initialize({
@@ -29,57 +33,97 @@ class TrayManagerService implements TrayService {
     required Future<void> Function() onHide,
     required Future<void> Function() onExit,
   }) async {
-    _onShow = onShow;
-    _onHide = onHide;
-    _onExit = onExit;
-
     if (_initialized) return;
 
-    _listener = _TrayListener(
-      onShow: () => _onShow?.call(),
-      onRightClick: () => trayManager.popUpContextMenu(),
-    );
-    trayManager.addListener(_listener!);
-    await _applyIconAndMenu();
-    _initialized = true;
+    final trayIcon = TrayIcon.create();
+    if (trayIcon == null) {
+      throw StateError('Unable to create the system tray icon.');
+    }
+
+    try {
+      final icon = ImageAsset.fromAsset(iconPath);
+      if (icon == null) {
+        throw StateError('Unable to load the tray icon asset: $iconPath');
+      }
+      trayIcon.icon = icon;
+      trayIcon.setTooltip(AppConfig.appName);
+
+      final menu = Menu.create();
+      if (menu == null) {
+        throw StateError('Unable to create the system tray menu.');
+      }
+      _addMenuItem(menu, 'Open panel', onShow);
+      _addMenuItem(menu, 'Hide panel', onHide);
+      _addMenuItem(menu, 'Exit', onExit);
+
+      trayIcon.setContextMenu(menu);
+      trayIcon.setContextMenuTrigger(ContextMenuTrigger.rightClicked);
+
+      _trayListenerId = trayIcon.addListener((event) {
+        if (event is TrayIconClickedEvent) {
+          unawaited(onShow());
+        }
+      });
+
+      _trayIcon = trayIcon;
+      _menu = menu;
+      _initialized = true;
+      trayIcon.setVisible(true);
+    } catch (_) {
+      dispose();
+      rethrow;
+    }
+  }
+
+  void _addMenuItem(
+    Menu menu,
+    String label,
+    Future<void> Function() onPressed,
+  ) {
+    final item = MenuItem.createWithLabelAndType(label, MenuItemType.normal);
+    if (item == null) {
+      throw StateError('Unable to create the tray menu item: $label');
+    }
+    final listenerId = item.addListener((event) {
+      if (event is MenuItemClickedEvent) {
+        unawaited(onPressed());
+      }
+    });
+    _menuItems.add((item: item, listenerId: listenerId));
+    menu.addItem(item);
   }
 
   @override
   Future<void> setVisible(bool visible) async {
     if (!_initialized) return;
-    if (visible) {
-      await _applyIconAndMenu();
-    } else {
-      await trayManager.destroy();
+    _trayIcon?.setVisible(visible);
+  }
+
+  @override
+  void dispose() {
+    final trayIcon = _trayIcon;
+    final trayListenerId = _trayListenerId;
+    if (trayIcon != null && trayListenerId != null) {
+      trayIcon.removeListener(trayListenerId);
     }
-  }
+    trayIcon?.dispose();
+    _trayIcon = null;
+    _trayListenerId = null;
 
-  Future<void> _applyIconAndMenu() async {
-    await trayManager.setIcon(iconPath);
-    await trayManager.setToolTip(AppConfig.appName);
-    await trayManager.setContextMenu(
-      Menu(
-        items: [
-          MenuItem(label: 'Open panel', onClick: (_) => _onShow?.call()),
-          MenuItem(label: 'Hide panel', onClick: (_) => _onHide?.call()),
-          MenuItem(label: 'Exit', onClick: (_) => _onExit?.call()),
-        ],
-      ),
-    );
+    for (final entry in _menuItems) {
+      entry.item.removeListener(entry.listenerId);
+      entry.item.dispose();
+    }
+    _menuItems.clear();
+
+    _menu?.dispose();
+    _menu = null;
+    _initialized = false;
   }
 }
 
-class _TrayListener with TrayListener {
-  _TrayListener({required this.onShow, required this.onRightClick});
-
-  final void Function() onShow;
-  final void Function() onRightClick;
-
-  @override
-  void onTrayIconMouseDown() => onShow();
-
-  @override
-  void onTrayIconRightMouseDown() => onRightClick();
-}
-
-final trayServiceProvider = Provider<TrayService>((ref) => TrayManagerService());
+final trayServiceProvider = Provider<TrayService>((ref) {
+  final service = TrayManagerService();
+  ref.onDispose(service.dispose);
+  return service;
+});

@@ -13,12 +13,12 @@ This document is the architectural source of truth for the repository.
 apps/dogear/lib/
   main.dart                     composition root: single instance, window bootstrap, preload preferences, ProviderScope overrides
   app/
-    app.dart                    DogEarApp: MaterialApp, themes, startup trigger, window frame wrapper
+    app.dart                    DogEarApp: MaterialApp, themes, startup trigger
     app_startup.dart            one-shot startup orchestration (tray init, initial preference effects)
-    app_window_controller.dart  main window lifecycle, close-to-tray, display state (normal/maximized/fullScreen/docked)
+    app_window_controller.dart  main window lifecycle, close-to-tray, maximize state (normal/maximized)
   core/
     theme/                      ThemeData builder, AppColors ThemeExtension, AppTextStyles derived from Theme
-    widgets/                    shared UI: app bar, window frame, shortcut recorder, color picker
+    widgets/                    shared UI: app bar, shortcut recorder, color picker
   features/
     settings/
       domain/                   UserPreferencesState (immutable, JSON serializable) and defaults
@@ -46,9 +46,9 @@ apps/dogear/lib/
 
 - `PreferencesStore`: `readJson(key)`, `writeJson(key, value)`. Default implementation uses `SharedPreferencesAsync`.
 - `HotkeyService`: `register(hotKey, onPressed)`, `unregister(hotKey)`, `pause()`, `resume()`, `unregisterAll()`. One handler per hotkey; pause unregisters while retaining bindings.
-- `TrayService`: `initialize({onShow, onHide, onExit})`, `setVisible(bool)`. Hiding and re-showing the icon must restore icon, tooltip, and menu.
+- `TrayService`: `initialize({onShow, onHide, onExit})`, `setVisible(bool)`, `dispose()`. Implemented with the native `TrayIcon` API from official `tray_manager` (backed by `nativeapi`), not the legacy `trayManager` API. Hiding and re-showing toggles visibility without recreating the icon, so menu, tooltip, and listeners remain intact.
 - `AutostartService`: `isEnabled()`, `setEnabled(bool)` returning success. Implementation uses the per-user registry value `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DogEar` set to `"<executable>" --silent` and requires no elevation.
-- `WindowService`: `foregroundWindowHandle`, `activeWindowHandle`, `toggleUnderCursorTopmost()`, `getProcessName(handle)`, `setTopmost(handle, topmost)`, `setForegroundWindow(handle)`, `isWindowDocked(handle)`. Handles are opaque non-zero integers; `0` means none.
+- `WindowService`: `foregroundWindowHandle`, `toggleUnderCursorTopmost()`, `getProcessName(handle)`, `setTopmost(handle, topmost)`, `setForegroundWindow(handle)`. Handles are opaque non-zero integers; `0` means none.
 - `OverlayService`: `onTargetDestroyed` callback, `addOverlay(targetHandle)`, `removeOverlay(targetHandle)`, `updateColor(color)`, `dispose()`. Implementation owns native overlay windows, a window-class registration, and WinEvent hooks.
 
 ## State Ownership
@@ -56,7 +56,8 @@ apps/dogear/lib/
 - `UserPreferencesController` is the single source of truth for all user settings, including `themeMode`. Initial state is preloaded in `main.dart` before `runApp` and injected through `initialPreferencesProvider`, so the UI never renders defaults before saved values load.
 - Settings mutations are explicit async commands. Each command applies the platform side effect, keeps the old state on failure, updates state, and persists through `PreferencesRepository`.
 - `WindowPinningController` owns only the immutable list of `PinnedWindow(handle, processName)`. It never stores native handles beyond the opaque id and never imports Win32 types. The overlay service callback removes destroyed windows from state.
-- `AppWindowController` owns main window display state and close behavior. `windowManager.setPreventClose(true)` is always active; `onWindowClose` hides the window when `closeToTray` is enabled, otherwise exits. Tray "Exit" bypasses close-to-tray.
+- `AppWindowController` owns main window maximize state and close behavior. `windowManager.setPreventClose(true)` is always active; `onWindowClose` hides the window when `closeToTray` is enabled, otherwise exits. Tray "Exit" bypasses close-to-tray.
+- The main window must not use a Flutter-drawn custom window frame, transparent margin, custom radius, or `setAsFrameless()`. On Windows 11 the native frame (`TitleBarStyle.hidden`, without `setAsFrameless`) provides DWM rounded corners and edge resizing; the custom app bar only provides drag-to-move and caption buttons.
 - `AppStartup` runs once after the first frame: clears stale hotkey registrations, initializes the tray with window callbacks, applies tray visibility, registers the saved shortcut, and applies the saved overlay color.
 - Pinning failures never escalate privileges or relaunch the app. To pin elevated windows the user launches DogEar as administrator, as documented in `README.md`.
 - Close button in the app bar calls `requestClose()` on `AppWindowController`; it must not decide close-to-tray behavior itself.
