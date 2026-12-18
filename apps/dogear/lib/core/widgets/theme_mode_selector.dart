@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,34 +18,36 @@ class ThemeModeSelector extends ConsumerWidget {
       userPreferencesControllerProvider.select((prefs) => prefs.themeMode),
     );
 
-    return SegmentedButton<ThemeMode>(
-      showSelectedIcon: false,
-      style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? appColors.background
-              : appColors.primary,
+    return IntrinsicWidth(
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: CupertinoSlidingSegmentedControl<ThemeMode>(
+          onValueChanged: (ThemeMode? newThemeMode) {
+            if (newThemeMode == null) return;
+            unawaited(
+              ref
+                  .read(userPreferencesControllerProvider.notifier)
+                  .updateThemeMode(newThemeMode),
+            );
+          },
+          groupValue: themeMode,
+          thumbColor: appColors.background,
+          backgroundColor: appColors.primary,
+          children: {
+            for (final mode in ThemeMode.values)
+              mode: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                child: Text(
+                  mode.name,
+                  style: appTextStyles.body,
+                ),
+              ),
+          },
         ),
-        foregroundColor: WidgetStatePropertyAll(appColors.textPrimary),
-        textStyle: WidgetStatePropertyAll(appTextStyles.body),
-        side: const WidgetStatePropertyAll(BorderSide.none),
-        visualDensity: VisualDensity.compact,
       ),
-      segments: [
-        for (final mode in ThemeMode.values)
-          ButtonSegment<ThemeMode>(
-            value: mode,
-            label: Text(mode.name),
-          ),
-      ],
-      selected: {themeMode},
-      onSelectionChanged: (selection) {
-        unawaited(
-          ref
-              .read(userPreferencesControllerProvider.notifier)
-              .updateThemeMode(selection.first),
-        );
-      },
     );
   }
 }
