@@ -236,39 +236,6 @@ class NativeWindowBridge with NativeCallLogger {
     return candidate;
   }
 
-  /// Gets the active window handle attached to this application's thread.
-  HWND getActiveWindowHandle() => GetActiveWindow();
-
-  /// Returns true when the window touches two or three edges of its monitor
-  /// work area, which is how Windows represents a snapped/docked window.
-  bool isWindowDocked(HWND hwnd) {
-    if (hwnd.isNull) return false;
-
-    final rect = calloc<RECT>();
-    final monitorInfo = calloc<MONITORINFO>();
-    try {
-      monitorInfo.ref.cbSize = sizeOf<MONITORINFO>();
-      if (!GetWindowRect(hwnd, rect).value) return false;
-
-      final monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-      if (!GetMonitorInfo(monitor, monitorInfo)) return false;
-
-      final r = rect.ref;
-      final m = monitorInfo.ref.rcWork;
-
-      var dockedSideCount = 0;
-      if (r.left == m.left) dockedSideCount++;
-      if (r.top == m.top) dockedSideCount++;
-      if (r.right == m.right) dockedSideCount++;
-      if (r.bottom == m.bottom) dockedSideCount++;
-
-      return dockedSideCount == 2 || dockedSideCount == 3;
-    } finally {
-      free(rect);
-      free(monitorInfo);
-    }
-  }
-
   /// Gets the process name of a window.
   ///
   /// Returns the process name if successful, otherwise null.

@@ -36,12 +36,11 @@ Future<void> main(List<String> args) async {
       minimumSize: Size(500, 670),
       title: AppConfig.appName,
       center: true,
-      backgroundColor: Colors.transparent,
       skipTaskbar: false,
       titleBarStyle: TitleBarStyle.hidden,
+      windowButtonVisibility: false,
     ),
     () async {
-      await windowManager.setAsFrameless();
       if (isSilent) {
         await windowManager.hide();
       } else {

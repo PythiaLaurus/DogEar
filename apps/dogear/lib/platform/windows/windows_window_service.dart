@@ -17,9 +17,6 @@ class WindowsWindowService implements WindowService {
       _bridge.getForegroundWindowHandle().address;
 
   @override
-  int get activeWindowHandle => _bridge.getActiveWindowHandle().address;
-
-  @override
   ToggleTopmostResult toggleUnderCursorTopmost() {
     final result = _bridge.toggleUnderCursorWindowTopmost();
     return ToggleTopmostResult(
@@ -40,8 +37,4 @@ class WindowsWindowService implements WindowService {
   @override
   bool setForegroundWindow(int windowHandle) =>
       _bridge.setForegroundWindow(_toHwnd(windowHandle));
-
-  @override
-  bool isWindowDocked(int windowHandle) =>
-      windowHandle != 0 && _bridge.isWindowDocked(_toHwnd(windowHandle));
 }

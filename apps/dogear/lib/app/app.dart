@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../configs/app_config.dart';
 import '../core/theme/theme.dart';
-import '../core/widgets/custom_window_frame.dart';
 import '../features/settings/application/user_preferences.dart';
 import '../features/settings/presentation/settings_page.dart';
 import 'app_startup.dart';
@@ -40,9 +39,6 @@ class _DogEarAppState extends ConsumerState<DogEarApp> {
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: themeMode,
-      builder: (context, child) {
-        return WindowRoundedCorners(child: child!);
-      },
       home: const SettingsPage(),
     );
   }
