@@ -68,30 +68,26 @@ Get-FileHash <path_to_installer> -Algorithm SHA256
 ### Prerequisites
 
 - Windows 10/11
-- Flutter SDK (Stable channel)
-- Visual Studio 2019+ (with "Desktop development with C++" workload)
+- Flutter SDK (Stable channel, Dart 3.11+)
+- Visual Studio 2022 with the "Desktop development with C++" workload
+- `just` (and Inno Setup for packaging)
 
 ### Build & Run
 
-1.  **Fetch dependencies**
+Project commands live in the root `Justfile` (run `just --list` to see all recipes):
 
-    ```bash
-    flutter pub get
-    ```
+- `just build` - clean, build the Windows release app, and bundle MSVC runtime DLLs
+- `just package` - build the installer and release note from an existing build
+- `just build-package` - build and package in one step
+- `just publish` - push the tag and publish the GitHub release (requires `git` and `gh`)
+- `just echo-version` / `just update-icons` - helper recipes
 
-2.  **Generate files**
+For day-to-day development inside `apps/dogear`:
 
-    ```bash
-    dart run build_runner build
-    ```
+```bash
+flutter pub get
+dart run build_runner build
+flutter run -d windows
+```
 
-3.  **Run in Debug mode**
-
-    ```bash
-    flutter run -d windows
-    ```
-
-4.  **Build Release version**
-    ```bash
-    flutter build windows
-    ```
+See `specs/architecture.md` for the architecture and platform contracts.
