@@ -40,7 +40,7 @@ class LanguageSelector extends ConsumerWidget {
         for (final option in AppLanguage.values)
           PopupMenuItem<AppLanguage>(
             value: option,
-            height: 42,
+            height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -67,8 +67,7 @@ class LanguageSelector extends ConsumerWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: appColors.primary,
             borderRadius: BorderRadius.circular(10),

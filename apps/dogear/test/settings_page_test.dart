@@ -1,7 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show GlobalCupertinoLocalizations;
+    show CupertinoSlidingSegmentedControl, GlobalCupertinoLocalizations;
 import 'package:dogear/core/theme/theme.dart';
 import 'package:dogear/core/widgets/color_picker/color_picker.dart';
+import 'package:dogear/core/widgets/shortcut_recorder.dart';
 import 'package:dogear/features/dashboard/presentation/dashboard_page.dart';
 import 'package:dogear/features/settings/application/user_preferences.dart';
 import 'package:dogear/features/settings/data/preferences_repository.dart';
@@ -129,6 +130,47 @@ void main() {
       );
     },
   );
+
+  testWidgets('language dropdown matches theme and shortcut control metrics', (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    final harness = TestHarness();
+    addTearDown(harness.dispose);
+
+    await tester.pumpWidget(_testApp(harness));
+    await tester.pumpAndSettle();
+
+    final shortcut = find.byType(ShortcutRecorder);
+    final shortcutBox = find
+        .descendant(of: shortcut, matching: find.byType(Container))
+        .first;
+    final themeControl = find.byType(
+      CupertinoSlidingSegmentedControl<ThemeMode>,
+    );
+    final language = find.byType(LanguageSelector);
+    final languageBox = find
+        .descendant(of: language, matching: find.byType(Container))
+        .first;
+    final shortcutText = find
+        .descendant(of: shortcut, matching: find.byType(Text))
+        .first;
+    final languageText = find
+        .descendant(of: language, matching: find.byType(Text))
+        .first;
+
+    expect(tester.getSize(shortcutBox).height, moreOrLessEquals(40));
+    expect(tester.getSize(themeControl).height, moreOrLessEquals(40));
+    expect(tester.getSize(languageBox).height, moreOrLessEquals(40));
+    expect(
+      tester.getRect(shortcutText).left - tester.getRect(shortcutBox).left,
+      moreOrLessEquals(12),
+    );
+    expect(
+      tester.getRect(languageText).left - tester.getRect(languageBox).left,
+      moreOrLessEquals(12),
+    );
+  });
 
   testWidgets('pinned tab selection drives unpin and auto-pin actions', (
     tester,
