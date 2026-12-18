@@ -27,7 +27,7 @@ class UserPreferencesController extends _$UserPreferencesController {
   PreferencesRepository get _repository =>
       ref.read(preferencesRepositoryProvider);
 
-  /// Applies saved hotkey and overlay color after startup (called once).
+  /// Applies saved hotkey, overlay color, and autostart after startup (called once).
   Future<void> applyInitialEffects() async {
     try {
       await _replaceShortcut(oldShortcut: null, newShortcut: state.shortcut);
@@ -35,6 +35,16 @@ class UserPreferencesController extends _$UserPreferencesController {
       debugPrint('Failed to register initial shortcut: $error');
     }
     _applyOverlayColor(state.dogEarColorArgb);
+    try {
+      final applied = await ref
+          .read(autostartServiceProvider)
+          .setEnabled(state.autostart);
+      if (!applied) {
+        debugPrint('Failed to apply autostart setting.');
+      }
+    } catch (error) {
+      debugPrint('Failed to apply autostart setting: $error');
+    }
   }
 
   /// Updates the global shortcut. Keeps the previous shortcut on failure.

@@ -190,12 +190,29 @@ void main() {
 
     expect(harness.hotkeys.registered, [initial.shortcut]);
     expect(harness.overlay.colors.last, const Color(0xFF8F4C33));
+    expect(harness.autostart.calls, [false]);
 
     harness.hotkeys.bindings[initial.shortcut]!.call();
     expect(
       harness.container.read(windowPinningControllerProvider),
       hasLength(1),
     );
+  });
+
+  test('applyInitialEffects applies saved autostart setting', () async {
+    final initial = UserPreferencesState.initialize().copyWith(
+      autostart: true,
+    );
+    final harness = TestHarness(initial: initial);
+    addTearDown(harness.dispose);
+    final controller = harness.container.read(
+      userPreferencesControllerProvider.notifier,
+    );
+
+    await controller.applyInitialEffects();
+
+    expect(harness.autostart.calls, [true]);
+    expect(harness.autostart.enabled, isTrue);
   });
 
   test('resetToDefaults resets state and applies side effects', () async {

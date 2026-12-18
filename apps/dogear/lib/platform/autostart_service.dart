@@ -12,43 +12,74 @@ abstract interface class AutostartService {
   Future<bool> setEnabled(bool enabled);
 }
 
-/// Registers the app in the per-user Run key, which requires no elevation.
+/// Registers a logon task with the highest run level.
+///
+/// DogEar's manifest requires administrator elevation. A per-user Run entry
+/// would trigger a UAC prompt at sign-in, so autostart uses a Task Scheduler
+/// logon task that starts the app elevated without an interactive prompt.
 class WindowsAutostartService implements AutostartService {
+  static const String taskName = '${AppConfig.appName}AutostartTask';
   static const String _runKey =
       r'HKCU\Software\Microsoft\Windows\CurrentVersion\Run';
 
   @override
   Future<bool> isEnabled() async {
-    final result = await Process.run('reg', [
-      'query',
-      _runKey,
-      '/v',
-      AppConfig.appName,
+    final result = await Process.run('schtasks', [
+      '/query',
+      '/tn',
+      taskName,
     ]);
     return result.exitCode == 0;
   }
 
   @override
   Future<bool> setEnabled(bool enabled) async {
-    if (!enabled && !await isEnabled()) return true;
+    if (enabled) {
+      final result = await Process.run('schtasks', [
+        '/create',
+        '/tn',
+        taskName,
+        '/tr',
+        '"${Platform.resolvedExecutable}" ${AppConfig.argSilent}',
+        '/sc',
+        'onlogon',
+        '/rl',
+        'highest',
+        '/f',
+      ]);
+      if (result.exitCode != 0) return false;
+      return await _removeLegacyRunValue() && await isEnabled();
+    }
 
-    final args = enabled
-        ? [
-            'add',
-            _runKey,
-            '/v',
-            AppConfig.appName,
-            '/t',
-            'REG_SZ',
-            '/d',
-            '"${Platform.resolvedExecutable}" ${AppConfig.argSilent}',
-            '/f',
-          ]
-        : ['delete', _runKey, '/v', AppConfig.appName, '/f'];
+    if (await isEnabled()) {
+      final result = await Process.run('schtasks', [
+        '/delete',
+        '/tn',
+        taskName,
+        '/f',
+      ]);
+      if (result.exitCode != 0) return false;
+    }
+    return await _removeLegacyRunValue() && !await isEnabled();
+  }
 
-    final result = await Process.run('reg', args);
-    if (result.exitCode != 0) return false;
-    return await isEnabled() == enabled;
+  /// Removes the HKCU Run value written by older builds.
+  Future<bool> _removeLegacyRunValue() async {
+    final query = await Process.run('reg', [
+      'query',
+      _runKey,
+      '/v',
+      AppConfig.appName,
+    ]);
+    if (query.exitCode != 0) return true;
+    final deleted = await Process.run('reg', [
+      'delete',
+      _runKey,
+      '/v',
+      AppConfig.appName,
+      '/f',
+    ]);
+    return deleted.exitCode == 0;
   }
 }
 
