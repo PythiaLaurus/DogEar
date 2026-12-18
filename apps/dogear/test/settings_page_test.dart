@@ -158,6 +158,10 @@ void main() {
     final languageText = find
         .descendant(of: language, matching: find.byType(Text))
         .first;
+    final languageArrow = find.descendant(
+      of: language,
+      matching: find.byIcon(Icons.expand_more_rounded),
+    );
 
     expect(tester.getSize(shortcutBox).height, moreOrLessEquals(40));
     expect(tester.getSize(themeControl).height, moreOrLessEquals(40));
@@ -166,9 +170,15 @@ void main() {
       tester.getRect(shortcutText).left - tester.getRect(shortcutBox).left,
       moreOrLessEquals(12),
     );
+    // The trailing arrow makes the right side feel wider, so the language
+    // button uses a slightly larger left inset than right inset.
     expect(
       tester.getRect(languageText).left - tester.getRect(languageBox).left,
-      moreOrLessEquals(12),
+      moreOrLessEquals(14),
+    );
+    expect(
+      tester.getRect(languageBox).right - tester.getRect(languageArrow).right,
+      moreOrLessEquals(10),
     );
   });
 
