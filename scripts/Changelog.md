@@ -1,3 +1,3 @@
-### 🏗️ Infrastructure & Migration
+### Infrastructure & Migration
 
-- **Win32 Library Migration**: Upgraded the core `win32` dependency to v6.0.0. This involved a major internal refactor to transition from integer-based handles to the library's new type-safe system.
+- **Win32 library migration**: upgraded `win32` to 6.0.0 and migrated native handle usage to the type-safe API.

@@ -1,14 +1,11 @@
-## 🐶 DogEar {{VERSION}}
+## DogEar {{VERSION}}
 
 {{CHANGELOG}}
 
-*Stay focused with DogEar.*
+### Checksums (SHA-256)
 
-### 🛡️ Checksums (SHA-256)
-| File | SHA-256 Hash |
+| File | SHA-256 |
 | :--- | :--- |
 | {{FILENAME}} | `{{HASH}}` |
 
----
-
-*Verified Build: {{DATE}}*
+Release date: {{DATE}}

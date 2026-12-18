@@ -1,73 +1,65 @@
-# 🐶 DogEar
+# DogEar
 
 [![Flutter](https://img.shields.io/badge/Flutter-Windows-blue.svg)](https://flutter.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**DogEar reimagines** how you manage a cluttered workspace by bringing the physical intuition of "book-folding" to the Windows desktop. It transforms your multi-window workflow by allowing you to fold a corner of any application—creating a visual **"DogEar" bookmark** that stays pinned to your target window, ensuring you never lose track of your active tasks again.
+DogEar is a Windows desktop utility that keeps selected application windows on top. Press a global hotkey to pin or unpin the window under the mouse cursor. Pinned windows are marked with a small corner indicator that follows the window and does not take focus or block input.
 
-<div align="center">
-    <img src="./screenshots/function_001.png" width="127" alt="DogEar pinned on VS Code">
-    <p><i>Example: A "DogEar" pinned to VS Code for instant identification.</i></p>
-</div>
+## Screenshots
 
-**Why DogEar?** In a sea of dozens of open windows, traditional taskbars and tab-switchers often fall short. DogEar provides a **persistent visual anchor** for your most important work. Whether you are tracking a critical document, locking a reference image, or managing complex multitasking, DogEar ensures your prioritized windows are instantly identifiable and always accessible.
+<p>
+  <img src="./screenshots/function_001.png" width="127" alt="DogEar marker pinned to a VS Code window">
+  <br>
+  <sub>A pinned window with the corner marker.</sub>
+</p>
 
-<div align="center">
-    <img src="./screenshots/app_001.png" height="400" alt="DogEar Interface Preview">
-    <p><i>The elegant DogEar interface featuring the signature Warm Brown theme.</i></p>
-</div>
+<p>
+  <img src="./screenshots/app_001.png" height="360" alt="DogEar settings window">
+  <br>
+  <sub>Settings window.</sub>
+</p>
 
----
+<p>
+  <img src="./screenshots/app_002.png" height="360" alt="DogEar color picker">
+  <br>
+  <sub>Indicator color customization.</sub>
+</p>
 
-## ✨ Key Features
+## Features
 
-- **📐 Intuitive Tagging**
-  - Instantly "dog-ear" any active window with a customizable keyboard shortcut.
-- **🎨 Zero-Interference Overlay**
-  - Achieves pixel-perfect transparency and custom polygonal shapes (triangles) that stay on top without stealing focus or blocking your content.
-- **🚀 Native Integration**
-  - Leverages high-performance Win32 hooks to ensure markers follow their target windows flawlessly across the screen.
-  - Built with Flutter and dart:ffi for a seamless, native experience that respects your system resources.
-- **✨ Aesthetic Personalization**
-  - Customize DogEar colors to match your workspace preferences.
-  <div align="center">
-      <img src="./screenshots/app_002.png" height="400" alt="DogEar Color Customization">
-      <p><i>Tailor your experience: Customize DogEar colors to complement your creative environment.</i></p>
-  </div>
+- Pin or unpin the window under the cursor with a configurable global hotkey.
+- Native overlay indicator for each pinned window, implemented with Win32 APIs via `dart:ffi`.
+- Configurable indicator color.
+- System tray integration, optional close-to-tray, autostart on sign-in, and light/dark theme settings.
+- Single-instance application behavior.
 
-**Note on Permissions:** To "dog-ear" windows running with Administrator privileges (e.g., Task Manager or elevated Command Prompts), **DogEar** itself must be launched with **Administrator privileges** due to Windows UIPI security constraints.
+## Permissions
 
----
+Windows UIPI prevents a normal-privilege process from changing topmost state on windows owned by elevated processes. To pin windows running as Administrator (for example Task Manager or an elevated terminal), start DogEar itself as Administrator.
 
-## 📥 Installation & Security
+## Installation
 
-### 🛡️ Note on Windows SmartScreen
+Download the latest Windows x64 installer from the [Releases](https://github.com/PythiaLaurus/DogEar/releases) page.
 
-Because DogEar is an independent open-source project, the installer is **not digitally signed** with a commercial certificate (which costs hundreds of dollars annually).
+### SmartScreen warning
 
-When you run the installer, Windows may display a blue **"Windows protected your PC"** warning.
+The installer is not code-signed, so Windows SmartScreen may show a "Windows protected your PC" warning. Choose **More info** and then **Run anyway** to continue.
 
-- **To proceed:** Click **"More info"** and then **"Run anyway"**.
-- **Why this happens:** This is a standard security measure for apps that haven't yet established a global reputation with Microsoft.
-- **Trust:** You can verify the integrity of the app by checking the open-source code or building it from source yourself.
+You can also build the application from source using the steps below.
 
-### 🔍 Verification
+### Verify downloads
 
-To ensure the installer hasn't been tampered with, we provide the **SHA-256 checksum** for every official architect in the [Releases](https://github.com/PythiaLaurus/DogEar/releases) page.
-
-You can verify the file integrity by running this command in PowerShell:
+Each release includes the installer's SHA-256 checksum. Verify a downloaded installer in PowerShell with:
 
 ```powershell
 Get-FileHash <path_to_installer> -Algorithm SHA256
 ```
 
----
-
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
-- Windows 10/11
+- Windows 10 or 11
 - Flutter SDK (Stable channel, Dart 3.11+)
 - Visual Studio 2022 with the "Desktop development with C++" workload
 - `just` (and Inno Setup for packaging)
