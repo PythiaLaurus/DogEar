@@ -12,91 +12,92 @@ enum AppWindowStatus { normal, maximized }
 
 /// Owns main window lifecycle, close-to-tray behavior, and maximize state.
 @Riverpod(keepAlive: true)
-class AppWindowController extends _$AppWindowController with WindowListener {
+class AppWindowController extends _$AppWindowController {
+  Window? _window;
+  ListenerId? _listenerId;
   bool _isQuitting = false;
 
   @override
   AppWindowStatus build() {
-    windowManager.addListener(this);
-    ref.onDispose(() => windowManager.removeListener(this));
-    unawaited(_initialize());
-    return AppWindowStatus.normal;
+    final window = WindowManager.instance.getCurrent();
+    _window = window;
+    if (window != null) {
+      _listenerId = window.addListener(_onWindowEvent);
+    }
+    ref.onDispose(() {
+      final window = _window;
+      final listenerId = _listenerId;
+      if (window != null && listenerId != null) {
+        window.removeListener(listenerId);
+      }
+    });
+    return (window?.isMaximized ?? false)
+        ? AppWindowStatus.maximized
+        : AppWindowStatus.normal;
   }
 
-  Future<void> _initialize() async {
-    try {
-      await windowManager.setPreventClose(true);
-      if (await windowManager.isMaximized()) {
+  Window? get _target => _window ??= WindowManager.instance.getCurrent();
+
+  void _onWindowEvent(WindowEvent event) {
+    switch (event) {
+      case WindowCloseRequestedEvent():
+        _handleCloseRequest(event);
+      case WindowMaximizedEvent():
         state = AppWindowStatus.maximized;
-      }
-    } catch (error) {
-      debugPrint('Failed to initialize window state: $error');
+      case WindowRestoredEvent():
+        state = AppWindowStatus.normal;
+      default:
+        break;
     }
   }
 
+  void _handleCloseRequest(WindowCloseRequestedEvent event) {
+    if (_isQuitting) return;
+    final closeToTray = ref.read(userPreferencesControllerProvider).closeToTray;
+    if (!closeToTray) return;
+    event.request.cancel();
+    _target?.hide();
+  }
+
   Future<void> show() async {
-    await windowManager.show();
-    await windowManager.focus();
+    final window = _target;
+    window?.show();
+    window?.focus();
   }
 
   Future<void> hide() async {
-    await windowManager.hide();
+    _target?.hide();
   }
 
   Future<void> minimize() async {
-    await windowManager.minimize();
+    _target?.minimize();
   }
 
   Future<void> toggleMaximize() async {
-    if (await windowManager.isMaximized()) {
-      await windowManager.unmaximize();
+    final window = _target;
+    if (window == null) return;
+    if (window.isMaximized) {
+      window.unmaximize();
     } else {
-      await windowManager.maximize();
+      window.maximize();
     }
   }
 
   /// Requests a normal close, which honors the close-to-tray preference.
   Future<void> requestClose() async {
-    await windowManager.close();
+    final window = _target;
+    if (window == null || !window.close()) {
+      debugPrint('Failed to request window close.');
+    }
   }
 
   /// Quits immediately regardless of the close-to-tray preference.
   Future<void> exitApp() async {
     if (_isQuitting) return;
     _isQuitting = true;
-    await windowManager.setPreventClose(false);
-    await windowManager.destroy();
-  }
-
-  @override
-  void onWindowClose() {
-    unawaited(_handleCloseRequest());
-  }
-
-  Future<void> _handleCloseRequest() async {
-    if (_isQuitting) return;
-    final closeToTray = ref
-        .read(userPreferencesControllerProvider)
-        .closeToTray;
-    if (closeToTray) {
-      await windowManager.hide();
-    } else {
-      await exitApp();
+    final window = _target;
+    if (window == null || !window.close()) {
+      debugPrint('Failed to close window for exit.');
     }
-  }
-
-  @override
-  void onWindowMaximize() {
-    state = AppWindowStatus.maximized;
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    state = AppWindowStatus.normal;
-  }
-
-  @override
-  void onWindowRestore() {
-    state = AppWindowStatus.normal;
   }
 }

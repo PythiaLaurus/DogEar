@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +12,6 @@ import 'platform/preferences_store.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
 
   final appInstance = FlutterSingleInstance();
   if (!await appInstance.isFirstInstance()) {
@@ -21,34 +19,35 @@ Future<void> main(List<String> args) async {
     exit(0);
   }
 
+  final isSilent = args.contains(AppConfig.argSilent);
+  final window = WindowManager.instance.getCurrent();
+  if (window != null) {
+    window
+      ..title = AppConfig.appName
+      ..titleBarStyle = TitleBarStyle.hidden
+      ..isWindowControlButtonsVisible = false
+      ..minimumSize = const Size(500, 670).toNative()
+      ..setSize(const Size(500, 730).toNative(), false)
+      ..center();
+  }
+
+  if (isSilent) {
+    // The Flutter runner shows its window after the first frame. Intercept
+    // that automatic show once so autostart launches stay hidden; later
+    // tray/panel show calls run with the hook removed.
+    WindowManager.instance.setWillShowHook((windowId) {
+      WindowManager.instance.setWillShowHook(null);
+    });
+  }
+
   FlutterSingleInstance.onFocus = (_) {
-    unawaited(windowManager.show());
-    unawaited(windowManager.focus());
+    final window = WindowManager.instance.getCurrent();
+    window?.show();
+    window?.focus();
   };
 
   final store = SharedPreferencesStore();
   final initialPreferences = await PreferencesRepository(store).load();
-  final isSilent = args.contains(AppConfig.argSilent);
-
-  final windowReady = windowManager.waitUntilReadyToShow(
-    const WindowOptions(
-      size: Size(500, 730),
-      minimumSize: Size(500, 670),
-      title: AppConfig.appName,
-      center: true,
-      skipTaskbar: false,
-      titleBarStyle: TitleBarStyle.hidden,
-      windowButtonVisibility: false,
-    ),
-    () async {
-      if (isSilent) {
-        await windowManager.hide();
-      } else {
-        await windowManager.show();
-        await windowManager.focus();
-      }
-    },
-  );
 
   runApp(
     ProviderScope(
@@ -59,6 +58,4 @@ Future<void> main(List<String> args) async {
       child: const DogEarApp(),
     ),
   );
-
-  await windowReady;
 }

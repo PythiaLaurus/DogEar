@@ -76,7 +76,7 @@ class NormalAppBar extends StatelessWidget implements PreferredSizeWidget {
               child: title ?? const SizedBox(),
             ),
           ),
-          const Positioned.fill(child: DragToMoveArea(child: SizedBox())),
+          Positioned.fill(child: DragToMoveArea(child: const SizedBox())),
           const Positioned(
             top: 0,
             right: 0,
