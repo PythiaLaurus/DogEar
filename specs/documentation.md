@@ -1,10 +1,13 @@
 # Documentation Specification
 
-## README.md
+## README.md and README.zh-CN.md
 
-- `README.md` references `screenshots/function_001.png`, `screenshots/app_001.png`, and `screenshots/app_002.png`; those screenshots must be refreshed when the visible UI or icons change.
-- Build and maintenance commands in `README.md` reference root `Justfile` recipes.
-- `README.md` contains no changelog entries, release history, internal architecture, library or widget names, or test coverage summaries.
+- Maintain `README.md` in English and `README.zh-CN.md` in Simplified Chinese.
+- Both files begin with a language switch linking to the other language: English links to `README.zh-CN.md`; Simplified Chinese links to `README.md`.
+- Both files mirror the same sections and user-facing feature coverage: screenshots, features, permissions, installation, SmartScreen warning, download verification, prerequisites, and build/run commands.
+- Screenshot captions and descriptive text are localized in each README; image references use the same files (`screenshots/function_001.png`, `screenshots/app_001.png`, `screenshots/app_002.png`). Screenshots are refreshed when the visible UI or icons change.
+- Build and maintenance commands reference root `Justfile` recipes.
+- READMEs contain no changelog entries, release history, internal architecture, library or widget names, or test coverage summaries.
 
 ## scripts/Changelog.md and Release Notes
 

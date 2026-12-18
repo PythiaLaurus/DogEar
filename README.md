@@ -1,5 +1,7 @@
 # DogEar
 
+**English** | [简体中文](README.zh-CN.md)
+
 [![Flutter](https://img.shields.io/badge/Flutter-Windows-blue.svg)](https://flutter.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -28,10 +30,14 @@ DogEar is a Windows desktop utility that keeps selected application windows on t
 ## Features
 
 - Pin or unpin the window under the cursor with a configurable global hotkey.
-- Native overlay indicator for each pinned window, implemented with Win32 APIs via `dart:ffi`.
-- Configurable indicator color.
-- System tray integration, optional close-to-tray, autostart on sign-in, and light/dark theme settings.
-- Single-instance application behavior.
+- Native corner indicator for each pinned window that follows the window and scales with its display DPI without taking focus or blocking input.
+- Dashboard with three pages:
+  - **Settings** for the hotkey, dog ear color, theme, language, tray, and autostart options.
+  - **Pinned** listing each pinned window's title, handle, process, and executable path, with row selection to unpin windows or add them to auto-pin.
+  - **Auto-pin** managing applications that are pinned automatically at startup and whenever a matching window appears. Choose from installed applications or pick an executable path.
+- Live dog ear color preview that also drives the app's accent color, with light, dark, and system themes.
+- Interface language support for English, Simplified Chinese, and the system language.
+- System tray integration, optional close-to-tray, autostart on sign-in, and single-instance behavior.
 
 ## Permissions
 
