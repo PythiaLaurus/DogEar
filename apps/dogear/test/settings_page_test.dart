@@ -4,6 +4,7 @@ import 'package:dogear/core/theme/theme.dart';
 import 'package:dogear/core/widgets/color_picker/color_picker.dart';
 import 'package:dogear/core/widgets/shortcut_recorder.dart';
 import 'package:dogear/features/dashboard/presentation/dashboard_page.dart';
+import 'package:dogear/features/dashboard/presentation/widgets/app_picker_dialog.dart';
 import 'package:dogear/features/settings/application/user_preferences.dart';
 import 'package:dogear/features/settings/data/preferences_repository.dart';
 import 'package:dogear/features/settings/presentation/widgets/language_selector.dart';
@@ -267,6 +268,41 @@ void main() {
       expect(find.text('Choose an application'), findsOneWidget);
       expect(find.text('Alpha App'), findsOneWidget);
       expect(find.text('Beta Tool'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppPickerDialog),
+          matching: find.byType(Divider),
+        ),
+        findsNothing,
+      );
+      final dialogSurface = find
+          .descendant(
+            of: find.byType(AppPickerDialog),
+            matching: find.byType(Material),
+          )
+          .first;
+      final dialogRect = tester.getRect(dialogSurface);
+      final appListFinder = find.descendant(
+        of: find.byType(AppPickerDialog),
+        matching: find.byType(ListView),
+      );
+      final searchRect = tester.getRect(
+        find.descendant(
+          of: find.byType(AppPickerDialog),
+          matching: find.byType(TextField),
+        ),
+      );
+      final choosePathRect = tester.getRect(
+        find.descendant(
+          of: find.byType(AppPickerDialog),
+          matching: find.text('Choose executable path...'),
+        ),
+      );
+      final appListRect = tester.getRect(appListFinder);
+      expect(choosePathRect.top - searchRect.bottom, moreOrLessEquals(12.5));
+      expect(appListRect.top - choosePathRect.bottom, moreOrLessEquals(3.5));
+      expect(appListRect.top - searchRect.bottom, moreOrLessEquals(28));
+      expect(appListRect.bottom, moreOrLessEquals(dialogRect.bottom));
 
       await tester.tapAt(const Offset(4, 4));
       await tester.pumpAndSettle();

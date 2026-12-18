@@ -91,7 +91,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
         child: SizedBox(
           width: 380,
           height: 500,
@@ -144,7 +144,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerLeft,
                 child: PanelTextButton(
@@ -153,8 +153,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
                   onPressed: _choosePath,
                 ),
               ),
-              const SizedBox(height: 4),
-              Divider(height: 1, color: appColors.onHover),
+              const SizedBox(height: 1),
               Expanded(
                 child: _buildBody(
                   context,
@@ -227,7 +226,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.only(top: 8),
       itemCount: filtered.length,
       separatorBuilder: (_, _) => const SizedBox(height: 2),
       itemBuilder: (context, index) {
