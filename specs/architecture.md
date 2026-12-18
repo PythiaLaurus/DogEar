@@ -1,0 +1,89 @@
+# DogEar Architecture
+
+This document is the architectural source of truth for the repository.
+
+## Scope
+
+- DogEar is a Windows-only Flutter desktop app (`apps/dogear`). Do not add mobile, web, or macOS branches.
+- Product behavior: a global hotkey pins or unpins the window under the mouse cursor; pinned windows are raised to topmost and get a native corner overlay; settings cover shortcut, overlay color, theme mode, close-to-tray, tray icon visibility, and autostart.
+
+## Directory Layout
+
+```text
+apps/dogear/lib/
+  main.dart                     composition root: single instance, window bootstrap, preload preferences, ProviderScope overrides
+  app/
+    app.dart                    DogEarApp: MaterialApp, themes, startup trigger, window frame wrapper
+    app_startup.dart            one-shot startup orchestration (tray init, initial preference effects)
+    app_window_controller.dart  main window lifecycle, close-to-tray, display state (normal/maximized/fullScreen/docked)
+  core/
+    theme/                      ThemeData builder, AppColors ThemeExtension, AppTextStyles derived from Theme
+    widgets/                    shared UI: app bar, window frame, shortcut recorder, color picker
+  features/
+    settings/
+      domain/                   UserPreferencesState (immutable, JSON serializable) and defaults
+      data/                     PreferencesRepository over PreferencesStore
+      application/              UserPreferencesController (single source of truth for settings)
+      presentation/             SettingsPage and settings widgets
+    window_pinning/
+      domain/                   PinnedWindow model
+      application/              WindowPinningController (pinned window list and toggle pipeline)
+  platform/
+    *.dart                      capability contracts and Riverpod providers
+    windows/                    Win32 / plugin implementations of the contracts
+```
+
+### Dependency Rules
+
+- `main.dart` and `app/` may import anything. They are the composition root and lifecycle layer.
+- `features/*/domain` and `features/*/application` must not import `win32`, `window_manager`, `hotkey_manager`, `tray_manager`, or `shared_preferences`. They depend on contracts in `lib/platform/` through Riverpod providers.
+- `platform/*.dart` contracts use primitive handles (`int windowHandle`) and value types, never `HWND` or feature presentation widgets.
+- `platform/windows/` is the only code that talks to Win32; plugin-backed implementations live beside the contracts' providers.
+- `core/` holds reusable theme and widgets only; it must not import `features/` or `platform/windows/`.
+- No top-level mutable singletons. Every platform capability is a class instance supplied by a Riverpod provider and replaceable in tests.
+
+## Platform Contracts
+
+- `PreferencesStore`: `readJson(key)`, `writeJson(key, value)`. Default implementation uses `SharedPreferencesAsync`.
+- `HotkeyService`: `register(hotKey, onPressed)`, `unregister(hotKey)`, `pause()`, `resume()`, `unregisterAll()`. One handler per hotkey; pause unregisters while retaining bindings.
+- `TrayService`: `initialize({onShow, onHide, onExit})`, `setVisible(bool)`. Hiding and re-showing the icon must restore icon, tooltip, and menu.
+- `AutostartService`: `isEnabled()`, `setEnabled(bool)` returning success. Implementation uses the per-user registry value `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\DogEar` set to `"<executable>" --silent` and requires no elevation.
+- `WindowService`: `foregroundWindowHandle`, `activeWindowHandle`, `toggleUnderCursorTopmost()`, `getProcessName(handle)`, `setTopmost(handle, topmost)`, `setForegroundWindow(handle)`, `isWindowDocked(handle)`. Handles are opaque non-zero integers; `0` means none.
+- `OverlayService`: `onTargetDestroyed` callback, `addOverlay(targetHandle)`, `removeOverlay(targetHandle)`, `updateColor(color)`, `dispose()`. Implementation owns native overlay windows, a window-class registration, and WinEvent hooks.
+
+## State Ownership
+
+- `UserPreferencesController` is the single source of truth for all user settings, including `themeMode`. Initial state is preloaded in `main.dart` before `runApp` and injected through `initialPreferencesProvider`, so the UI never renders defaults before saved values load.
+- Settings mutations are explicit async commands. Each command applies the platform side effect, keeps the old state on failure, updates state, and persists through `PreferencesRepository`.
+- `WindowPinningController` owns only the immutable list of `PinnedWindow(handle, processName)`. It never stores native handles beyond the opaque id and never imports Win32 types. The overlay service callback removes destroyed windows from state.
+- `AppWindowController` owns main window display state and close behavior. `windowManager.setPreventClose(true)` is always active; `onWindowClose` hides the window when `closeToTray` is enabled, otherwise exits. Tray "Exit" bypasses close-to-tray.
+- `AppStartup` runs once after the first frame: clears stale hotkey registrations, initializes the tray with window callbacks, applies tray visibility, registers the saved shortcut, and applies the saved overlay color.
+- Pinning failures never escalate privileges or relaunch the app. To pin elevated windows the user launches DogEar as administrator, as documented in `README.md`.
+- Close button in the app bar calls `requestClose()` on `AppWindowController`; it must not decide close-to-tray behavior itself.
+
+## Native Layer Rules
+
+- `NativeWindowBridge` and `NativeOverlayOrchestrator` are instance classes injected with their dependencies; no module-level singletons.
+- Controllers never hold long-lived `calloc` pointers. Native memory is allocated and freed within the same call, including monitor/work-area queries.
+- Overlay hooks register only the required events (`EVENT_OBJECT_DESTROY`, `EVENT_OBJECT_SHOW`, `EVENT_OBJECT_HIDE`, `EVENT_OBJECT_LOCATIONCHANGE`) instead of one broad range, and are filtered to `OBJID_WINDOW` targets.
+- Overlay class registration and unregistration use the same module instance handle.
+- Native call logging is debug-only.
+
+## Theme and UI
+
+- `MaterialApp` defines `theme`, `darkTheme`, and `themeMode` from `UserPreferencesState.themeMode`. There is no custom platform-brightness provider.
+- `AppColors` is a `ThemeExtension` attached to both themes. `AppTextStyles` is derived from the active `AppColors` through a `BuildContext` extension. Widgets never watch theme providers.
+- The app has one screen, so `go_router` is not used.
+- Color picker dialogs keep preview state inside the dialog and only commit through the preferences controller on confirm.
+
+## Error Handling and Logging
+
+- Preference commands keep their previous state when applying a platform side effect or persisting fails.
+- Preference loading tolerates missing, corrupt, or legacy JSON by falling back to defaults and writing them back.
+- Native wrappers return success/failure values; callers check them before mutating app state.
+
+## Testing
+
+- Platform contracts are always replaced by fakes in tests.
+- Required unit coverage: preference JSON round-trip and corrupt-data fallback, repository save, `UserPreferencesController` updates and failure rollback (shortcut, autostart, color/theme/tray), `WindowPinningController` add/remove/destroyed-window flows.
+- Widget tests cover rendering the settings page with overridden providers and a fake platform layer.
