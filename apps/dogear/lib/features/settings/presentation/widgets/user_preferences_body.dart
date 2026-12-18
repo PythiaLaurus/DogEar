@@ -1,106 +1,103 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:hotkey_manager/hotkey_manager.dart';
+import 'dart:async';
 
-import '../../../../core/hotkeys/hotkeys.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/color_picker/color_picker.dart';
 import '../../../../core/widgets/shortcut_recorder.dart';
-import '../../../../core/widgets/theme_model_selector.dart';
-import '../../../topmost_overlay_orchestration/application/topmost_overlay_orchestrator.dart';
+import '../../../../core/widgets/theme_mode_selector.dart';
+import '../../../../platform/hotkey_service.dart';
+import '../../../window_pinning/application/window_pinning_controller.dart';
 import '../../application/user_preferences.dart';
 
 class UserPreferencesBody extends ConsumerStatefulWidget {
   const UserPreferencesBody({super.key});
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() =>
+  ConsumerState<UserPreferencesBody> createState() =>
       _UserPreferencesBodyState();
 }
 
 class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
-  void _pickColor() async {
-    final appColors = ref.watch(appColorsProvider);
-    final appTextStyles = ref.watch(appTextStylesProvider);
+  Future<void> _pickColor(Color initialColor) async {
+    final appColors = context.appColors;
+    final appTextStyles = context.appTextStyles;
+    final pinning = ref.read(windowPinningControllerProvider.notifier);
 
-    final userPrefsCtrl = ref.read(userPreferencesProvider.notifier);
-    final orchestrator = ref.read(topmostOverlayOrchestratorProvider.notifier);
+    var selectedColor = initialColor;
 
-    int colorSelectedArgb = ref.read(
-      userPreferencesProvider.select(
-        (s) => s.getPrefsField(SettingsItem.dogEarColor),
-      ),
-    );
-
-    final result = await showDialog<bool>(
+    final confirmed = await showDialog<bool>(
       context: context,
       useRootNavigator: false,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: appColors.background,
-          titlePadding: EdgeInsets.fromLTRB(30, 20, 20, 0),
-          title: Row(
-            mainAxisAlignment: .spaceBetween,
-            children: [
-              Text('Pick Indicator Color', style: appTextStyles.title),
-              IconButton(
-                onPressed: () => context.pop(),
-                visualDensity: .compact,
-                mouseCursor: SystemMouseCursors.click,
-                icon: Icon(Icons.close_rounded),
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: appColors.background,
+              titlePadding: const EdgeInsets.fromLTRB(30, 20, 20, 0),
+              title: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Pick Indicator Color',
+                    style: appTextStyles.title,
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    visualDensity: VisualDensity.compact,
+                    mouseCursor: SystemMouseCursors.click,
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
               ),
-            ],
-          ),
-          contentPadding: EdgeInsets.fromLTRB(0, 4, 0, 20),
-          content: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: 20),
-            child: ProColorPicker(
-              pickerColor: Color(colorSelectedArgb),
-              onColorChanged: (color) {
-                final newColorArgb = color.toARGB32();
-                if (colorSelectedArgb == newColorArgb) return;
-
-                setState(() {
-                  colorSelectedArgb = newColorArgb;
-                });
-                orchestrator.updateOverlayColor(color);
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                context.pop(true);
-                userPrefsCtrl.updateDogEarColor(colorSelectedArgb);
-              },
-              style: ButtonStyle(
-                mouseCursor: WidgetStatePropertyAll(SystemMouseCursors.click),
+              contentPadding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
+              content: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ProColorPicker(
+                  pickerColor: selectedColor,
+                  onColorChanged: (color) {
+                    setDialogState(() => selectedColor = color);
+                    pinning.updateOverlayColor(color);
+                  },
+                ),
               ),
-              child: const Text('Done'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  style: ButtonStyle(
+                    mouseCursor: const WidgetStatePropertyAll(
+                      SystemMouseCursors.click,
+                    ),
+                  ),
+                  child: const Text('Done'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
 
-    if (result != true) {
-      userPrefsCtrl.reapplyDogEarColor();
+    if (confirmed == true) {
+      await ref
+          .read(userPreferencesControllerProvider.notifier)
+          .updateDogEarColor(selectedColor.toARGB32());
+    } else {
+      pinning.updateOverlayColor(initialColor);
     }
   }
 
-  void _resetUserPrefs() {
-    final appColors = ref.watch(appColorsProvider);
-    final appTextStyles = ref.watch(appTextStylesProvider);
+  Future<void> _resetUserPrefs() async {
+    final appColors = context.appColors;
+    final appTextStyles = context.appTextStyles;
 
-    final userPrefsCtrl = ref.read(userPreferencesProvider.notifier);
-
-    showDialog(
+    final confirmed = await showDialog<bool>(
       context: context,
       useRootNavigator: false,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          titlePadding: EdgeInsets.fromLTRB(40, 40, 40, 30),
+          titlePadding: const EdgeInsets.fromLTRB(40, 40, 40, 30),
           backgroundColor: appColors.background,
           title: Text(
             'Reset all setting to default?',
@@ -110,13 +107,12 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
           actionsAlignment: MainAxisAlignment.center,
           actions: [
             TextButton(
-              onPressed: () {
-                context.pop();
-                userPrefsCtrl.resetUserPrefs();
-              },
+              onPressed: () => Navigator.of(dialogContext).pop(true),
               style: ButtonStyle(
                 visualDensity: VisualDensity.comfortable,
-                mouseCursor: WidgetStatePropertyAll(SystemMouseCursors.click),
+                mouseCursor: const WidgetStatePropertyAll(
+                  SystemMouseCursors.click,
+                ),
               ),
               child: Text(
                 'Confirm',
@@ -124,11 +120,11 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
               ),
             ),
             TextButton(
-              onPressed: () {
-                context.pop();
-              },
+              onPressed: () => Navigator.of(dialogContext).pop(false),
               style: ButtonStyle(
-                mouseCursor: WidgetStatePropertyAll(SystemMouseCursors.click),
+                mouseCursor: const WidgetStatePropertyAll(
+                  SystemMouseCursors.click,
+                ),
               ),
               child: Text(
                 'Cancel',
@@ -139,120 +135,187 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
         );
       },
     );
+
+    if (confirmed == true) {
+      await ref
+          .read(userPreferencesControllerProvider.notifier)
+          .resetToDefaults();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final prefs = ref.watch(userPreferencesControllerProvider);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: SettingsCategory.values.map((cata) {
+      children: [
+        for (final category in SettingsCategory.values) ...[
+          _SectionHeader(title: category.title, icon: category.icon),
+          const SizedBox(height: 6),
+          for (final item in category.items) _buildItem(context, item, prefs),
+          const SizedBox(height: 24),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildItem(
+    BuildContext context,
+    SettingsItem item,
+    UserPreferencesState prefs,
+  ) {
+    final controller = ref.read(userPreferencesControllerProvider.notifier);
+
+    switch (item) {
+      case SettingsItem.shortcut:
+        return _preferenceTile(
+          context,
+          item: item,
+          trailing: ShortcutRecorder(
+            hotkeyDisplayed: prefs.shortcut,
+            onValidRecord: controller.updateShortcut,
+            onEnter: () => ref.read(hotkeyServiceProvider).pause(),
+            onExit: () => ref.read(hotkeyServiceProvider).resume(),
+          ).mouseRegion(),
+        );
+      case SettingsItem.dogEarColor:
+        final color = Color(prefs.dogEarColorArgb);
+        return _preferenceTile(
+          context,
+          item: item,
+          contentPadding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+          trailing: GestureDetector(
+            onTap: () => _pickColor(color),
+            child: ColorSwatchCircle(color: color, radius: 20),
+          ).mouseRegion(),
+        );
+      case SettingsItem.themeMode:
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSectionHeader(title: cata.title, icon: cata.icon),
-            const SizedBox(height: 6),
-            ...cata.items.map(_buildUserPrefsItem),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            ListTile(
+              title: Text(
+                item.function,
+                style: context.appTextStyles.bodyLarge,
+              ),
+              trailing: const ThemeModeSelector(),
+            ),
           ],
         );
-      }).toList(),
+      case SettingsItem.closeToTray:
+        return _switchTile(
+          context,
+          item: item,
+          value: prefs.closeToTray,
+          onChanged: (value) {
+            unawaited(controller.updateCloseToTray(value));
+          },
+        );
+      case SettingsItem.showTrayIcon:
+        return _switchTile(
+          context,
+          item: item,
+          value: prefs.showTrayIcon,
+          onChanged: (value) {
+            unawaited(controller.updateShowTrayIcon(value));
+          },
+        );
+      case SettingsItem.autostart:
+        return _switchTile(
+          context,
+          item: item,
+          value: prefs.autostart,
+          onChanged: (value) {
+            unawaited(controller.updateAutostart(value));
+          },
+        );
+      case SettingsItem.resetUserPrefs:
+        return _resetButton(context, item);
+    }
+  }
+
+  Widget _preferenceTile(
+    BuildContext context, {
+    required SettingsItem item,
+    required Widget trailing,
+    EdgeInsetsGeometry? contentPadding,
+  }) {
+    final appTextStyles = context.appTextStyles;
+    return ListTile(
+      contentPadding: contentPadding,
+      title: Text(item.function, style: appTextStyles.bodyLarge),
+      subtitle: Text(item.description, style: appTextStyles.body),
+      trailing: trailing,
     );
   }
 
-  Widget _buildUserPrefsItem(SettingsItem item) {
-    final appTextStyles = ref.watch(appTextStylesProvider);
-
-    final userPrefsCtrl = ref.read(userPreferencesProvider.notifier);
-
-    return switch (item) {
-      .shortcut => _buildConsumer<HotKey?>(
-        item: item as SettingsItem<HotKey?>,
-        childBuilder: (value) => ListTile(
-          title: Text(item.function, style: appTextStyles.bodyLarge),
-          subtitle: Text(item.description, style: appTextStyles.body),
-          trailing: ShortcutRecorder(
-            hotkeyDisplayed: value,
-            onValidRecord: userPrefsCtrl.updateShortcut,
-            onEnter: appHotKeys.pause,
-            onExit: appHotKeys.resume,
-          ).mouseRegion(),
-        ),
-      ),
-      .dogEarColor => _buildConsumer<int>(
-        item: item as SettingsItem<int>,
-        childBuilder: (value) => ListTile(
-          title: Text(item.function, style: appTextStyles.bodyLarge),
-          subtitle: Text(item.description, style: appTextStyles.body),
-          contentPadding: EdgeInsets.fromLTRB(12, 0, 8, 0),
-          trailing: GestureDetector(
-            onTap: _pickColor,
-            child: ColorSwatchCircle(color: Color(value), radius: 20),
-          ).mouseRegion(),
-        ),
-      ),
-      .themeMode => Column(
-        children: [
-          const SizedBox(height: 8),
-          ListTile(
-            title: Text(item.function, style: appTextStyles.bodyLarge),
-            trailing: ThemeModelSelector(),
-          ),
-        ],
-      ),
-      .closeToTray => _buildSwitchListTile(
-        item: item as SettingsItem<bool>,
-        onChanged: userPrefsCtrl.updateCloseToTray,
-      ),
-      .showTrayIcon => _buildSwitchListTile(
-        item: item as SettingsItem<bool>,
-        onChanged: userPrefsCtrl.updateShowTrayIcon,
-      ),
-      .autostart => _buildSwitchListTile(
-        item: item as SettingsItem<bool>,
-        onChanged: userPrefsCtrl.updateAutostart,
-      ),
-      .resetUserPrefs => _buildResetButton(item),
-    };
-  }
-
-  Widget _buildSwitchListTile({
-    required SettingsItem<bool> item,
+  Widget _switchTile(
+    BuildContext context, {
+    required SettingsItem item,
+    required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    final appTextStyles = ref.watch(appTextStylesProvider);
-
-    return _buildConsumer<bool>(
-      item: item,
-      childBuilder: (value) => SwitchListTile(
-        title: Text(item.function, style: appTextStyles.bodyLarge),
-        subtitle: Text(item.description, style: appTextStyles.body),
-        value: value,
-        onChanged: onChanged,
-        overlayColor: WidgetStatePropertyAll(Colors.transparent),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
-        ),
-        trackOutlineColor: WidgetStatePropertyAll(Colors.transparent),
+    final appTextStyles = context.appTextStyles;
+    return SwitchListTile(
+      title: Text(item.function, style: appTextStyles.bodyLarge),
+      subtitle: Text(item.description, style: appTextStyles.body),
+      value: value,
+      onChanged: onChanged,
+      overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
       ),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     );
   }
 
-  Widget _buildConsumer<T>({
-    required SettingsItem<T> item,
-    required Widget Function(T value) childBuilder,
-  }) {
-    return Consumer(
-      builder: (context, ref, _) {
-        final value = ref.watch(
-          userPreferencesProvider.select((s) => s.getPrefsField(item)),
-        );
-        return childBuilder(value);
-      },
+  Widget _resetButton(BuildContext context, SettingsItem item) {
+    final appColors = context.appColors;
+    final appTextStyles = context.appTextStyles;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextButton(
+              onPressed: _resetUserPrefs,
+              style: ButtonStyle(
+                visualDensity: const VisualDensity(
+                  horizontal: -4,
+                  vertical: -4,
+                ),
+                foregroundColor: appColors.stateResolved(
+                  hoverColor: Colors.red,
+                  normalColor: Theme.of(context).colorScheme.primary,
+                ),
+                textStyle: WidgetStatePropertyAll(appTextStyles.bodySmall),
+                overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+                mouseCursor: const WidgetStatePropertyAll(
+                  SystemMouseCursors.click,
+                ),
+              ),
+              child: Text(item.function),
+            ),
+          ],
+        ),
+      ],
     );
   }
+}
 
-  Widget _buildSectionHeader({required String title, required IconData icon}) {
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.icon});
+
+  final String title;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       children: [
         Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
@@ -263,39 +326,6 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.primary,
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildResetButton(SettingsItem item) {
-    final appColors = ref.watch(appColorsProvider);
-    final appTextStyles = ref.watch(appTextStylesProvider);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TextButton(
-              onPressed: () => _resetUserPrefs(),
-              style: ButtonStyle(
-                visualDensity: VisualDensity(horizontal: -4, vertical: -4),
-                foregroundColor: appColors.stateResolved(
-                  hoverColor: Colors.red,
-                  normalColor: Theme.of(context).colorScheme.primary,
-                ),
-                textStyle: WidgetStatePropertyAll(
-                  appTextStyles.bodySmall.nullColor(),
-                ),
-                overlayColor: WidgetStatePropertyAll(Colors.transparent),
-                mouseCursor: WidgetStatePropertyAll(SystemMouseCursors.click),
-              ),
-              child: Text(item.function),
-            ),
-          ],
         ),
       ],
     );

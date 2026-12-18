@@ -1,22 +1,21 @@
-import 'dart:io';
+import 'dart:async';
 
-import '../../configs/tray_config.dart';
-import '../theme/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:window_manager/window_manager.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:window_manager/window_manager.dart';
 
-class WindowButtons extends ConsumerStatefulWidget {
+import '../../app/app_window_controller.dart';
+import '../theme/theme.dart';
+
+class WindowButtons extends ConsumerWidget {
   const WindowButtons({super.key});
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _WindowButtonsState();
-}
-
-class _WindowButtonsState extends ConsumerState<WindowButtons> {
-  @override
-  Widget build(BuildContext context) {
-    final brightness = ref.watch(platformBrightnessProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final brightness = Theme.of(context).brightness;
+    final windowStatus = ref.watch(appWindowControllerProvider);
+    final windowController = ref.read(appWindowControllerProvider.notifier);
+    final isMaximized = windowStatus == AppWindowStatus.maximized;
 
     return SizedBox(
       width: 138,
@@ -24,38 +23,21 @@ class _WindowButtonsState extends ConsumerState<WindowButtons> {
         children: [
           WindowCaptionButton.minimize(
             brightness: brightness,
-            onPressed: () {
-              windowManager.minimize();
-            },
+            onPressed: () => unawaited(windowController.minimize()),
           ),
-          FutureBuilder<bool>(
-            future: windowManager.isMaximized(),
-            builder: (BuildContext context, AsyncSnapshot<bool> snapshot) {
-              if (snapshot.data == true) {
-                return WindowCaptionButton.unmaximize(
-                  brightness: brightness,
-                  onPressed: () {
-                    windowManager.unmaximize();
-                  },
-                );
-              }
-              return WindowCaptionButton.maximize(
-                brightness: brightness,
-                onPressed: () {
-                  windowManager.maximize();
-                },
-              );
-            },
-          ),
+          if (isMaximized)
+            WindowCaptionButton.unmaximize(
+              brightness: brightness,
+              onPressed: () => unawaited(windowController.toggleMaximize()),
+            )
+          else
+            WindowCaptionButton.maximize(
+              brightness: brightness,
+              onPressed: () => unawaited(windowController.toggleMaximize()),
+            ),
           WindowCaptionButton.close(
             brightness: brightness,
-            onPressed: () {
-              if (TrayConfig.closeToTray ?? false) {
-                windowManager.hide();
-              } else {
-                windowManager.close();
-              }
-            },
+            onPressed: () => unawaited(windowController.requestClose()),
           ),
         ],
       ),
@@ -63,13 +45,14 @@ class _WindowButtonsState extends ConsumerState<WindowButtons> {
   }
 }
 
-class NormalAppBar extends ConsumerWidget implements PreferredSizeWidget {
+class NormalAppBar extends StatelessWidget implements PreferredSizeWidget {
   const NormalAppBar({
     super.key,
     this.height = 46,
     this.title,
     this.titlePadding,
   });
+
   final double height;
   final Widget? title;
   final EdgeInsetsGeometry? titlePadding;
@@ -78,8 +61,8 @@ class NormalAppBar extends ConsumerWidget implements PreferredSizeWidget {
   Size get preferredSize => Size.fromHeight(height);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final color = ref.watch(appColorsProvider).primary;
+  Widget build(BuildContext context) {
+    final color = context.appColors.primary;
 
     return Container(
       color: color,
@@ -89,35 +72,19 @@ class NormalAppBar extends ConsumerWidget implements PreferredSizeWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Padding(
-              padding:
-                  titlePadding ??
-                  EdgeInsets.only(left: Platform.isWindows ? 20 : 100),
+              padding: titlePadding ?? const EdgeInsets.only(left: 20),
               child: title ?? const SizedBox(),
             ),
           ),
           const Positioned.fill(child: DragToMoveArea(child: SizedBox())),
-          Positioned(
+          const Positioned(
             top: 0,
             right: 0,
             bottom: 0,
-            child: Platform.isMacOS ? const SizedBox() : const WindowButtons(),
+            child: WindowButtons(),
           ),
         ],
       ),
     );
-  }
-}
-
-class InvisibleDraggableAppBar extends StatelessWidget
-    implements PreferredSizeWidget {
-  const InvisibleDraggableAppBar({super.key, this.height = 46});
-  final double height;
-
-  @override
-  Size get preferredSize => Size.fromHeight(height);
-
-  @override
-  Widget build(BuildContext context) {
-    return DragToMoveArea(child: SizedBox(height: height));
   }
 }

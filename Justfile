@@ -2,8 +2,6 @@
 # App
 app_dir := "apps/dogear"
 flutter_build_dir := app_dir / "build/windows/x64/runner/Release"
-# System
-sys_dir := "C:/Windows/System32"
 # Distribution
 dist_dir := "dist"
 

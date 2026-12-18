@@ -1,93 +1,65 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'configs/app_config.dart';
-import 'core/hotkeys/hotkeys.dart';
-import 'core/widgets/custom_window_frame.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:window_manager/window_manager.dart';
 import 'package:flutter_single_instance/flutter_single_instance.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:window_manager/window_manager.dart';
 
-import 'routes/app_routes.dart';
-import 'core/theme/theme.dart';
+import 'app/app.dart';
+import 'configs/app_config.dart';
+import 'features/settings/data/preferences_repository.dart';
+import 'platform/preferences_store.dart';
 
-void main(List<String> args) async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await appHotKeys.unregisterAll();
+  await windowManager.ensureInitialized();
 
   final appInstance = FlutterSingleInstance();
-  if (await appInstance.isFirstInstance()) {
-    runApp(const ProviderScope(child: MyApp()));
-  } else {
+  if (!await appInstance.isFirstInstance()) {
     await appInstance.focus();
-
     exit(0);
   }
 
   FlutterSingleInstance.onFocus = (_) {
-    windowManager.show();
-    windowManager.focus();
+    unawaited(windowManager.show());
+    unawaited(windowManager.focus());
   };
 
-  bool isSilent = args.contains(AppConfig.argSilent);
+  final store = SharedPreferencesStore();
+  final initialPreferences = await PreferencesRepository(store).load();
+  final isSilent = args.contains(AppConfig.argSilent);
 
-  await windowManager.ensureInitialized();
-  WindowOptions windowOptions = const WindowOptions(
-    size: Size(500, 730),
-    minimumSize: Size(500, 670),
-    title: AppConfig.appName,
-    center: true,
-    backgroundColor: Colors.transparent,
-    skipTaskbar: false,
-    titleBarStyle: TitleBarStyle.hidden,
-  );
-  await windowManager.waitUntilReadyToShow(windowOptions, () async {
-    await windowManager.setAsFrameless();
-
-    if (isSilent) {
-      await windowManager.hide();
-    } else {
-      await windowManager.show();
-      await windowManager.focus();
-    }
-  });
-}
-
-class MyApp extends ConsumerWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final brightness = ref.watch(platformBrightnessProvider);
-    final appColors = ref.watch(appColorsProvider);
-
-    final baseTheme = ThemeData.from(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: Colors.brown,
-        brightness: brightness,
-      ),
-    );
-
-    return MaterialApp.router(
-      debugShowCheckedModeBanner: false,
+  final windowReady = windowManager.waitUntilReadyToShow(
+    const WindowOptions(
+      size: Size(500, 730),
+      minimumSize: Size(500, 670),
       title: AppConfig.appName,
-      routerConfig: router,
-      theme: baseTheme.copyWith(
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        listTileTheme: baseTheme.listTileTheme.copyWith(
-          contentPadding: EdgeInsets.fromLTRB(12, 0, 0, 0),
-        ),
-        textSelectionTheme: baseTheme.textSelectionTheme.copyWith(
-          selectionColor: appColors.onHover,
-        ),
-        textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(visualDensity: VisualDensity.comfortable),
-        ),
-      ),
-      builder: (context, child) {
-        return WindowRoundedCorners(child: child!);
-      },
-    );
-  }
+      center: true,
+      backgroundColor: Colors.transparent,
+      skipTaskbar: false,
+      titleBarStyle: TitleBarStyle.hidden,
+    ),
+    () async {
+      await windowManager.setAsFrameless();
+      if (isSilent) {
+        await windowManager.hide();
+      } else {
+        await windowManager.show();
+        await windowManager.focus();
+      }
+    },
+  );
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        preferencesStoreProvider.overrideWithValue(store),
+        initialPreferencesProvider.overrideWithValue(initialPreferences),
+      ],
+      child: const DogEarApp(),
+    ),
+  );
+
+  await windowReady;
 }

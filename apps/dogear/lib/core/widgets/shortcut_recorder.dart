@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
 
 import '../theme/theme.dart';
 
-class ShortcutRecorder extends ConsumerStatefulWidget {
+class ShortcutRecorder extends StatefulWidget {
   /// Hotkey to display when not recording.
   final HotKey? hotkeyDisplayed;
 
@@ -29,11 +28,10 @@ class ShortcutRecorder extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() =>
-      _ShortcutRecorderState();
+  State<ShortcutRecorder> createState() => _ShortcutRecorderState();
 }
 
-class _ShortcutRecorderState extends ConsumerState<ShortcutRecorder> {
+class _ShortcutRecorderState extends State<ShortcutRecorder> {
   late final FocusNode _focusNode;
   bool _isRecording = false;
   HotKey? _editingHotKey;
@@ -125,8 +123,8 @@ class _ShortcutRecorderState extends ConsumerState<ShortcutRecorder> {
 
   @override
   Widget build(BuildContext context) {
-    final appColors = ref.watch(appColorsProvider);
-    final appTextStyles = ref.watch(appTextStylesProvider);
+    final appColors = context.appColors;
+    final appTextStyles = context.appTextStyles;
 
     return KeyboardListener(
       focusNode: _focusNode,
@@ -178,7 +176,7 @@ class _ShortcutRecorderState extends ConsumerState<ShortcutRecorder> {
   }
 
   String _formatHotKey(HotKey? hotKey) {
-    if (hotKey == null) return "No Shortcut";
+    if (hotKey == null) return 'No Shortcut';
     List<String> parts = [];
     if (hotKey.modifiers != null) {
       for (var m in hotKey.modifiers!) {
@@ -191,7 +189,7 @@ class _ShortcutRecorderState extends ConsumerState<ShortcutRecorder> {
       parts.add(hotKey.key.keyLabel);
     }
 
-    return parts.join(" + ");
+    return parts.join(' + ');
   }
 
   bool _isModifier(KeyboardKey key) {

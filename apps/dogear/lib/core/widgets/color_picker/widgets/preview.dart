@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../theme/theme.dart';
 import '../painters/painters.dart';
@@ -8,7 +7,7 @@ import '../utils/color_utils.dart';
 
 /// A widget that displays a color preview and allows editing the color.
 /// It includes a [RGBAInputField], a [ColorSwatchCircle], and a [HexInputField].
-class ColorPreviewEditor extends ConsumerWidget {
+class ColorPreviewEditor extends StatelessWidget {
   final Color color;
   final void Function(Color color) onColorChanged;
   const ColorPreviewEditor({
@@ -18,9 +17,9 @@ class ColorPreviewEditor extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appColors = ref.watch(appColorsProvider);
-    final appTextStyles = ref.watch(appTextStylesProvider);
+  Widget build(BuildContext context) {
+    final appColors = context.appColors;
+    final appTextStyles = context.appTextStyles;
 
     return Column(
       spacing: 16,
@@ -60,7 +59,7 @@ class ColorPreviewEditor extends ConsumerWidget {
 
 /// A row of RGBA input fields.
 /// This doesn't include the swatch color preview.
-class RGBAInputField extends ConsumerStatefulWidget {
+class RGBAInputField extends StatefulWidget {
   final Color color;
   final ValueChanged<Color> onColorChanged;
 
@@ -71,10 +70,10 @@ class RGBAInputField extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _RGBAInputFieldState();
+  State<RGBAInputField> createState() => _RGBAInputFieldState();
 }
 
-class _RGBAInputFieldState extends ConsumerState<RGBAInputField> {
+class _RGBAInputFieldState extends State<RGBAInputField> {
   @override
   Widget build(BuildContext context) {
     final color = widget.color;
@@ -87,20 +86,25 @@ class _RGBAInputFieldState extends ConsumerState<RGBAInputField> {
 
     return Row(
       children: [
-        _buildItem("R", r, (v) => color.withValues(red: v / 255.0)),
+        _buildItem(context, 'R', r, (v) => color.withValues(red: v / 255.0)),
         const SizedBox(width: 8),
-        _buildItem("G", g, (v) => color.withValues(green: v / 255.0)),
+        _buildItem(context, 'G', g, (v) => color.withValues(green: v / 255.0)),
         const SizedBox(width: 8),
-        _buildItem("B", b, (v) => color.withValues(blue: v / 255.0)),
+        _buildItem(context, 'B', b, (v) => color.withValues(blue: v / 255.0)),
         const SizedBox(width: 8),
-        _buildItem("A", a, (v) => color.withValues(alpha: v / 255.0)),
+        _buildItem(context, 'A', a, (v) => color.withValues(alpha: v / 255.0)),
       ],
     );
   }
 
-  Widget _buildItem(String label, int val, Color Function(int) factory) {
-    final appColors = ref.watch(appColorsProvider);
-    final appTextStyles = ref.watch(appTextStylesProvider);
+  Widget _buildItem(
+    BuildContext context,
+    String label,
+    int val,
+    Color Function(int) factory,
+  ) {
+    final appColors = context.appColors;
+    final appTextStyles = context.appTextStyles;
 
     return Expanded(
       child: Column(
@@ -132,7 +136,7 @@ class _RGBAInputFieldState extends ConsumerState<RGBAInputField> {
 
 /// A single RGBA input field.
 /// Used in [RGBAInputField].
-class SingleRGBAInputField extends ConsumerStatefulWidget {
+class SingleRGBAInputField extends StatefulWidget {
   final int value;
   final ValueChanged<int> onChanged;
   const SingleRGBAInputField({
@@ -142,11 +146,10 @@ class SingleRGBAInputField extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() =>
-      _SingleRGBAInputFieldState();
+  State<SingleRGBAInputField> createState() => _SingleRGBAInputFieldState();
 }
 
-class _SingleRGBAInputFieldState extends ConsumerState<SingleRGBAInputField> {
+class _SingleRGBAInputFieldState extends State<SingleRGBAInputField> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
 
@@ -184,7 +187,7 @@ class _SingleRGBAInputFieldState extends ConsumerState<SingleRGBAInputField> {
 
   @override
   Widget build(BuildContext context) {
-    final appTextStyles = ref.watch(appTextStylesProvider);
+    final appTextStyles = context.appTextStyles;
 
     return TextField(
       controller: _controller,
@@ -258,7 +261,7 @@ class ColorSwatchCircle extends StatelessWidget {
 }
 
 /// A hex display and input field.
-class HexInputField extends ConsumerStatefulWidget {
+class HexInputField extends StatefulWidget {
   final Color color;
   final ValueChanged<Color> onColorChanged;
 
@@ -269,10 +272,10 @@ class HexInputField extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => _HexInputFieldState();
+  State<HexInputField> createState() => _HexInputFieldState();
 }
 
-class _HexInputFieldState extends ConsumerState<HexInputField> {
+class _HexInputFieldState extends State<HexInputField> {
   late final TextEditingController _controller;
   late final FocusNode _focusNode;
 
@@ -311,8 +314,8 @@ class _HexInputFieldState extends ConsumerState<HexInputField> {
 
   @override
   Widget build(BuildContext context) {
-    final appColors = ref.watch(appColorsProvider);
-    final appTextStyles = ref.watch(appTextStylesProvider);
+    final appColors = context.appColors;
+    final appTextStyles = context.appTextStyles;
 
     return Container(
       height: 40,

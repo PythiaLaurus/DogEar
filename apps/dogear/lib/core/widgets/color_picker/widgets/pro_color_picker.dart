@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'preview.dart';
 import 'property_slider.dart';
 import 'saturation_value_picker.dart';
 
 /// A professional and beautiful color picker.
-class ProColorPicker extends ConsumerStatefulWidget {
+class ProColorPicker extends StatefulWidget {
   const ProColorPicker({
     super.key,
     required this.pickerColor,
@@ -17,10 +16,10 @@ class ProColorPicker extends ConsumerStatefulWidget {
   final ValueChanged<Color> onColorChanged;
 
   @override
-  ConsumerState<ProColorPicker> createState() => _ProColorPickerState();
+  State<ProColorPicker> createState() => _ProColorPickerState();
 }
 
-class _ProColorPickerState extends ConsumerState<ProColorPicker> {
+class _ProColorPickerState extends State<ProColorPicker> {
   late HSVColor _currentHsvColor;
 
   @override

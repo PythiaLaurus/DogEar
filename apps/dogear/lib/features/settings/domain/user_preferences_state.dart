@@ -1,8 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
-
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
-import 'package:hotkey_manager/hotkey_manager.dart' show HotKey, HotKeyModifier;
 
 part 'user_preferences_state.freezed.dart';
 part 'user_preferences_state.g.dart';
@@ -15,6 +14,7 @@ abstract class UserPreferencesState with _$UserPreferencesState {
     @Default(UserPrefsDefaults.closeToTrayDefault) bool closeToTray,
     @Default(UserPrefsDefaults.showTrayIconDefault) bool showTrayIcon,
     @Default(UserPrefsDefaults.autostartDefault) bool autostart,
+    @Default(UserPrefsDefaults.themeModeDefault) ThemeMode themeMode,
   }) = _UserPreferencesState;
 
   factory UserPreferencesState.initialize() =>
@@ -24,13 +24,15 @@ abstract class UserPreferencesState with _$UserPreferencesState {
       _$UserPreferencesStateFromJson(json);
 }
 
-final class UserPrefsDefaults {
-  static final shortcutDefault = HotKey(
+abstract final class UserPrefsDefaults {
+  static final HotKey shortcutDefault = HotKey(
     key: LogicalKeyboardKey.home,
     modifiers: [HotKeyModifier.control, HotKeyModifier.alt],
+    scope: HotKeyScope.system,
   );
-  static const dogEarColorArgbDefault = 0xFF8F4C33;
-  static const closeToTrayDefault = true;
-  static const showTrayIconDefault = true;
-  static const autostartDefault = false;
+  static const int dogEarColorArgbDefault = 0xFF8F4C33;
+  static const bool closeToTrayDefault = true;
+  static const bool showTrayIconDefault = true;
+  static const bool autostartDefault = false;
+  static const ThemeMode themeModeDefault = ThemeMode.system;
 }
