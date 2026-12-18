@@ -1,9 +1,23 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tray_manager/tray_manager.dart';
 
 import '../configs/app_config.dart';
+import 'windows/windows_tray_icon.dart';
+
+/// Picks the pre-rendered tray icon closest to the system small-icon metric.
+int trayIconPngSizeFor(int systemSmallIconSize) {
+  var best = TrayManagerService.trayPngSizes.first;
+  for (final size in TrayManagerService.trayPngSizes) {
+    if ((size - systemSmallIconSize).abs() <
+        (best - systemSmallIconSize).abs()) {
+      best = size;
+    }
+  }
+  return best;
+}
 
 /// Owns the system tray icon, menu, and click callbacks.
 abstract interface class TrayService {
@@ -20,6 +34,21 @@ abstract interface class TrayService {
 
 class TrayManagerService implements TrayService {
   static const String iconPath = 'assets/system/tray_icon.ico';
+  static const List<int> trayPngSizes = [
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48,
+    56,
+    64,
+    72,
+    80,
+  ];
 
   TrayIcon? _trayIcon;
   Menu? _menu;
@@ -41,9 +70,9 @@ class TrayManagerService implements TrayService {
     }
 
     try {
-      final icon = ImageAsset.fromAsset(iconPath);
+      final icon = _loadIcon();
       if (icon == null) {
-        throw StateError('Unable to load the tray icon asset: $iconPath');
+        throw StateError('Unable to load the tray icon asset.');
       }
       trayIcon.icon = icon;
       trayIcon.setTooltip(AppConfig.appName);
@@ -73,6 +102,17 @@ class TrayManagerService implements TrayService {
       dispose();
       rethrow;
     }
+  }
+
+  Image? _loadIcon() {
+    if (Platform.isWindows) {
+      final pngSize = trayIconPngSizeFor(systemTrayIconMetric());
+      final icon = ImageAsset.fromAsset(
+        'assets/system/tray_icon_$pngSize.png',
+      );
+      if (icon != null) return icon;
+    }
+    return ImageAsset.fromAsset(iconPath);
   }
 
   void _addMenuItem(
