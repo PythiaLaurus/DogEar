@@ -3,7 +3,7 @@ import 'dart:io';
 import 'configs/app_config.dart';
 import 'core/hotkeys/hotkeys.dart';
 import 'core/widgets/custom_window_frame.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter_single_instance/flutter_single_instance.dart';

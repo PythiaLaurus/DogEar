@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Draw the saturation(X-axis) / value(Y-axis) square selection area.
 class SaturationValuePainter extends CustomPainter {

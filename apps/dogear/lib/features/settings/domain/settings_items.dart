@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show IconData, Icons;
+import 'package:material_ui/material_ui.dart' show IconData, Icons;
 import 'package:hotkey_manager/hotkey_manager.dart' show HotKey;
 
 enum SettingsCategory {

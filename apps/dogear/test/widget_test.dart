@@ -1,30 +1,35 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+import 'dart:ui' show Color;
 
-import 'package:flutter/material.dart';
+import 'package:dogear/core/widgets/color_picker/utils/color_hex_extention.dart';
+import 'package:dogear/features/settings/domain/user_preferences_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dogear/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('Color.toHexString formats RGB, RGBA and ARGB', () {
+    const color = Color(0x80123456);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(color.toHexString(), '#123456');
+    expect(
+      color.toHexString(order: ColorHexOrder.RGBA),
+      '#12345680',
+    );
+    expect(
+      color.toHexString(order: ColorHexOrder.ARGB),
+      '#80123456',
+    );
+    expect(
+      color.toHexString(order: ColorHexOrder.RGB, withLeadingHash: false),
+      '123456',
+    );
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('UserPreferencesState uses expected defaults', () {
+    final state = UserPreferencesState.initialize();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(state.shortcut, UserPrefsDefaults.shortcutDefault);
+    expect(state.dogEarColorArgb, UserPrefsDefaults.dogEarColorArgbDefault);
+    expect(state.closeToTray, UserPrefsDefaults.closeToTrayDefault);
+    expect(state.showTrayIcon, UserPrefsDefaults.showTrayIconDefault);
+    expect(state.autostart, UserPrefsDefaults.autostartDefault);
   });
 }

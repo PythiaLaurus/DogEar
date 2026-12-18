@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Draw the hue slider track.
 class HueTrackPainter extends CustomPainter {
