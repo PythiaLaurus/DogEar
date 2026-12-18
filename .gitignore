@@ -1,2 +1,4 @@
-visuals/
+visuals/*
+!visuals/app_icon.svg
+!visuals/tray_icon.svg
 dist/

@@ -72,7 +72,8 @@ Project commands live in the root `Justfile` (run `just --list` to see all recip
 - `just package` - build the installer and release note from an existing build
 - `just build-package` - build and package in one step
 - `just publish` - push the tag and publish the GitHub release (requires `git` and `gh`)
-- `just echo-version` / `just update-icons` - helper recipes
+- `just echo-version` - print the version from `apps/dogear/pubspec.yaml`
+- `just update-icons` - render `visuals/app_icon.svg` and `visuals/tray_icon.svg` to multi-size Windows ICO files and sync app icons (requires VectorCraft CLI and Pillow; see `scripts/generate_icons.py`)
 
 For day-to-day development inside `apps/dogear`:
 

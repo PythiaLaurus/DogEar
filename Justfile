@@ -7,8 +7,8 @@ dist_dir := "dist"
 
 # Scripts
 scripts_dir := "scripts"
-# Update icons
-update_icons_script := scripts_dir / "Update-Icons.ps1"
+# Generate icons (SVG sources -> Windows ICOs, Flutter assets)
+generate_icons_script := scripts_dir / "generate_icons.py"
 # Copy Runtime DLLs
 copy_runtime_dlls_script := scripts_dir / "Copy-Runtime-DLLs.ps1"
 # Package
@@ -61,10 +61,10 @@ publish:
     gh release create {{tag_name}} "{{exe_file}}" --title "{{release_title}}" --notes-file "{{notes_file}}" --verify-tag; exit $LASTEXITCODE
 
 # Tools
-# Update icons.
+# Render the logo SVGs to Windows ICOs and sync app icons.
 update-icons:
-    @Write-Host "Updating Icons..." -ForegroundColor Cyan
-    powershell -NoProfile -ExecutionPolicy Bypass -File "{{update_icons_script}}"; exit $LASTEXITCODE
+    @Write-Host "Generating icons..." -ForegroundColor Cyan
+    python "{{generate_icons_script}}"; exit $LASTEXITCODE
 
 # Print the current version.
 echo-version:
