@@ -3,7 +3,9 @@ import 'dart:ui' show Color;
 import 'package:dogear/features/settings/data/preferences_repository.dart';
 import 'package:dogear/features/settings/domain/user_preferences_state.dart';
 import 'package:dogear/platform/autostart_service.dart';
+import 'package:dogear/platform/file_dialog_service.dart';
 import 'package:dogear/platform/hotkey_service.dart';
+import 'package:dogear/platform/installed_apps_service.dart';
 import 'package:dogear/platform/overlay_service.dart';
 import 'package:dogear/platform/preferences_store.dart';
 import 'package:dogear/platform/providers.dart';
@@ -62,6 +64,9 @@ class FakeTrayService implements TrayService {
   bool visible = false;
   bool failSetVisible = false;
   final List<bool> visibilityCalls = [];
+  String? openLabel;
+  String? hideLabel;
+  String? exitLabel;
   Future<void> Function()? onShow;
   Future<void> Function()? onHide;
   Future<void> Function()? onExit;
@@ -83,6 +88,17 @@ class FakeTrayService implements TrayService {
     if (failSetVisible) throw Exception('setVisible failed');
     visibilityCalls.add(visible);
     this.visible = visible;
+  }
+
+  @override
+  Future<void> setLabels({
+    required String open,
+    required String hide,
+    required String exit,
+  }) async {
+    openLabel = open;
+    hideLabel = hide;
+    exitLabel = exit;
   }
 
   @override
@@ -153,6 +169,9 @@ class FakeWindowService implements WindowService {
   );
   String? processName = 'notepad.exe';
   final List<int> foregroundCalls = [];
+  final List<({int handle, bool topmost})> topmostCalls = [];
+  List<WindowInfo> visibleWindows = [];
+  void Function(WindowInfo window)? windowShownHandler;
 
   @override
   String? getProcessName(int windowHandle) => processName;
@@ -164,10 +183,58 @@ class FakeWindowService implements WindowService {
   }
 
   @override
-  bool setTopmost(int windowHandle, bool topmost) => true;
+  bool setTopmost(int windowHandle, bool topmost) {
+    topmostCalls.add((handle: windowHandle, topmost: topmost));
+    return true;
+  }
 
   @override
   ToggleTopmostResult toggleUnderCursorTopmost() => nextToggle;
+
+  @override
+  WindowInfo? describeWindow(int windowHandle) {
+    if (windowHandle == 0) return null;
+    final name = processName ?? 'notepad.exe';
+    return WindowInfo(
+      handle: windowHandle,
+      title: 'Test Window',
+      processName: name,
+      executablePath: 'C:\\Apps\\$name',
+    );
+  }
+
+  @override
+  List<WindowInfo> listVisibleWindows() => visibleWindows;
+
+  @override
+  void setWindowShownHandler(void Function(WindowInfo window)? handler) {
+    windowShownHandler = handler;
+  }
+
+  void emitWindowShown(WindowInfo info) => windowShownHandler?.call(info);
+
+  @override
+  void dispose() {
+    windowShownHandler = null;
+  }
+}
+
+class FakeInstalledAppsService implements InstalledAppsService {
+  List<InstalledApp> apps = [];
+  bool shouldFail = false;
+
+  @override
+  Future<List<InstalledApp>> listInstalledApps() async {
+    if (shouldFail) throw Exception('list apps failed');
+    return apps;
+  }
+}
+
+class FakeFileDialogService implements FileDialogService {
+  String? nextPath;
+
+  @override
+  Future<String?> pickExecutable() async => nextPath;
 }
 
 class TestHarness {
@@ -183,6 +250,8 @@ class TestHarness {
         autostartServiceProvider.overrideWithValue(autostart),
         windowServiceProvider.overrideWithValue(windows),
         overlayServiceProvider.overrideWithValue(overlay),
+        installedAppsServiceProvider.overrideWithValue(installedApps),
+        fileDialogServiceProvider.overrideWithValue(fileDialog),
       ],
     );
   }
@@ -193,6 +262,8 @@ class TestHarness {
   final FakeAutostartService autostart = FakeAutostartService();
   final FakeOverlayService overlay = FakeOverlayService();
   final FakeWindowService windows = FakeWindowService();
+  final FakeInstalledAppsService installedApps = FakeInstalledAppsService();
+  final FakeFileDialogService fileDialog = FakeFileDialogService();
   late final ProviderContainer container;
 
   void dispose() => container.dispose();

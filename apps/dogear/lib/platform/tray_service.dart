@@ -29,6 +29,12 @@ abstract interface class TrayService {
 
   Future<void> setVisible(bool visible);
 
+  Future<void> setLabels({
+    required String open,
+    required String hide,
+    required String exit,
+  });
+
   void dispose();
 }
 
@@ -53,6 +59,9 @@ class TrayManagerService implements TrayService {
   TrayIcon? _trayIcon;
   Menu? _menu;
   ListenerId? _trayListenerId;
+  MenuItem? _openItem;
+  MenuItem? _hideItem;
+  MenuItem? _exitItem;
   final List<({MenuItem item, ListenerId listenerId})> _menuItems = [];
   bool _initialized = false;
 
@@ -81,9 +90,9 @@ class TrayManagerService implements TrayService {
       if (menu == null) {
         throw StateError('Unable to create the system tray menu.');
       }
-      _addMenuItem(menu, 'Open panel', onShow);
-      _addMenuItem(menu, 'Hide panel', onHide);
-      _addMenuItem(menu, 'Exit', onExit);
+      _openItem = _addMenuItem(menu, 'Open panel', onShow);
+      _hideItem = _addMenuItem(menu, 'Hide panel', onHide);
+      _exitItem = _addMenuItem(menu, 'Exit', onExit);
 
       trayIcon.setContextMenu(menu);
       trayIcon.setContextMenuTrigger(ContextMenuTrigger.rightClicked);
@@ -107,15 +116,13 @@ class TrayManagerService implements TrayService {
   Image? _loadIcon() {
     if (Platform.isWindows) {
       final pngSize = trayIconPngSizeFor(systemTrayIconMetric());
-      final icon = ImageAsset.fromAsset(
-        'assets/system/tray_icon_$pngSize.png',
-      );
+      final icon = ImageAsset.fromAsset('assets/system/tray_icon_$pngSize.png');
       if (icon != null) return icon;
     }
     return ImageAsset.fromAsset(iconPath);
   }
 
-  void _addMenuItem(
+  MenuItem _addMenuItem(
     Menu menu,
     String label,
     Future<void> Function() onPressed,
@@ -131,12 +138,24 @@ class TrayManagerService implements TrayService {
     });
     _menuItems.add((item: item, listenerId: listenerId));
     menu.addItem(item);
+    return item;
   }
 
   @override
   Future<void> setVisible(bool visible) async {
     if (!_initialized) return;
     _trayIcon?.setVisible(visible);
+  }
+
+  @override
+  Future<void> setLabels({
+    required String open,
+    required String hide,
+    required String exit,
+  }) async {
+    _openItem?.label = open;
+    _hideItem?.label = hide;
+    _exitItem?.label = exit;
   }
 
   @override
@@ -155,6 +174,9 @@ class TrayManagerService implements TrayService {
       entry.item.dispose();
     }
     _menuItems.clear();
+    _openItem = null;
+    _hideItem = null;
+    _exitItem = null;
 
     _menu?.dispose();
     _menu = null;

@@ -5,6 +5,7 @@ import 'dart:ui' show Color;
 import 'package:ffi/ffi.dart';
 import 'package:win32/win32.dart';
 
+import '../overlay_metrics.dart';
 import 'native_extension.dart';
 import 'native_window_bridge.dart';
 
@@ -21,13 +22,6 @@ class NativeOverlayOrchestrator with NativeCallLogger {
   late final String _className =
       '$_kClassNamePrefix${DateTime.now().millisecondsSinceEpoch}';
 
-  static const int defaultOverlaySize = 20;
-  static const List<math.Point<int>> defaultOverlayPoints = [
-    math.Point(0, 0),
-    math.Point(defaultOverlaySize, 0),
-    math.Point(defaultOverlaySize, defaultOverlaySize),
-  ];
-
   /// Events the overlay needs to track for its target windows.
   static const List<int> _trackedEvents = [
     EVENT_OBJECT_DESTROY,
@@ -40,6 +34,7 @@ class NativeOverlayOrchestrator with NativeCallLogger {
 
   final Map<HWND, HWND> _targetToOverlay = {};
   final Map<HWND, HWND> _overlayToTarget = {};
+  final Map<HWND, int> _overlaySizes = {};
   bool _isClassRegistered = false;
   HINSTANCE? _classInstance;
   final List<int> _hookHandles = [];
@@ -75,6 +70,7 @@ class NativeOverlayOrchestrator with NativeCallLogger {
     }
 
     final hInst = _bridge.getModuleHandle(null);
+    final overlaySize = _overlaySizeForTarget(targetHwnd);
     // Tool window hides from taskbar/Alt+Tab; topmost, no-activate, layered
     // and transparent give a click-through marker that never takes focus.
     final overlayHwnd = _bridge.createWindowEx(
@@ -88,8 +84,8 @@ class NativeOverlayOrchestrator with NativeCallLogger {
       WS_POPUP | WS_VISIBLE,
       0,
       0,
-      defaultOverlaySize,
-      defaultOverlaySize,
+      overlaySize,
+      overlaySize,
       HWND_NULL,
       HMENU(nullptr),
       HINSTANCE(hInst),
@@ -118,11 +114,12 @@ class NativeOverlayOrchestrator with NativeCallLogger {
 
     _targetToOverlay[targetHwnd] = overlayHwnd;
     _overlayToTarget[overlayHwnd] = targetHwnd;
+    _overlaySizes[overlayHwnd] = overlaySize;
 
     // The system takes ownership of the region handle after SetWindowRgn.
     _bridge.setWindowRgn(
       overlayHwnd,
-      _bridge.createPolygonRgn(defaultOverlayPoints),
+      _bridge.createPolygonRgn(_overlayPoints(overlaySize)),
       true,
     );
 
@@ -165,6 +162,7 @@ class NativeOverlayOrchestrator with NativeCallLogger {
     }
 
     _overlayToTarget.remove(overlayHwnd);
+    _overlaySizes.remove(overlayHwnd);
     _bridge.destroyWindow(overlayHwnd);
 
     if (_targetToOverlay.isEmpty) {
@@ -262,6 +260,7 @@ class NativeOverlayOrchestrator with NativeCallLogger {
     }
     _targetToOverlay.clear();
     _overlayToTarget.clear();
+    _overlaySizes.clear();
 
     if (_brushHandle.isNotNull) {
       _brushHandle.close();
@@ -303,7 +302,9 @@ class NativeOverlayOrchestrator with NativeCallLogger {
 
     log(
       '_startHook',
-      NativeError.getSuccessWin32Result(_hookHandles.length == _trackedEvents.length),
+      NativeError.getSuccessWin32Result(
+        _hookHandles.length == _trackedEvents.length,
+      ),
     );
   }
 
@@ -328,10 +329,7 @@ class NativeOverlayOrchestrator with NativeCallLogger {
   ) {
     // OBJID_WINDOW (0) is the window itself, not a child control.
     if (idObject != OBJID_WINDOW) return;
-    _activeInstance?._handleWindowEvent(
-      event,
-      HWND(Pointer.fromAddress(hwnd)),
-    );
+    _activeInstance?._handleWindowEvent(event, HWND(Pointer.fromAddress(hwnd)));
   }
 
   void _handleWindowEvent(int event, HWND targetHwnd) {
@@ -358,11 +356,28 @@ class NativeOverlayOrchestrator with NativeCallLogger {
     }
   }
 
+  int _overlaySizeForTarget(HWND targetHwnd) =>
+      overlayPixelSizeForDpi(GetDpiForWindow(targetHwnd));
+
+  List<math.Point<int>> _overlayPoints(int size) => [
+    math.Point(0, 0),
+    math.Point(size, 0),
+    math.Point(size, size),
+  ];
+
   void _updateOverlayPosition(HWND targetHwnd, HWND overlayHwnd) {
     final rect = _bridge.getWindowRect(targetHwnd);
     if (rect == null) return;
 
-    const size = defaultOverlaySize;
+    final size = _overlaySizeForTarget(targetHwnd);
+    if (_overlaySizes[overlayHwnd] != size) {
+      _overlaySizes[overlayHwnd] = size;
+      _bridge.setWindowRgn(
+        overlayHwnd,
+        _bridge.createPolygonRgn(_overlayPoints(size)),
+        true,
+      );
+    }
     final x = rect.left + rect.width - size;
     final y = rect.top;
 

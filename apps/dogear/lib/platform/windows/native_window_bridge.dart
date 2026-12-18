@@ -11,6 +11,11 @@ import 'native_extension.dart';
 class NativeWindowBridge with NativeCallLogger {
   NativeWindowBridge();
 
+  static NativeWindowBridge? _windowShownOwner;
+  NativeCallable<WinEventProc>? _windowShownCallback;
+  int _windowShownHook = 0;
+  void Function(HWND hwnd)? _windowShownHandler;
+
   @override
   String get moduleName => 'NativeWindowBridge';
 
@@ -683,5 +688,142 @@ class NativeWindowBridge with NativeCallLogger {
     } finally {
       free(buffer);
     }
+  }
+
+  /// Gets the text of a window's title bar.
+  String? getWindowTitle(HWND hwnd) {
+    final buffer = calloc<Uint16>(512).cast<Utf16>();
+    try {
+      final result = GetWindowText(hwnd, PWSTR(buffer), 512);
+      if (result.value <= 0) return null;
+      return buffer.toDartString();
+    } finally {
+      free(buffer);
+    }
+  }
+
+  /// Gets the full executable path of the process that owns [hwnd].
+  String? getExecutablePath(HWND hwnd) {
+    final pidPtr = calloc<Uint32>();
+    try {
+      GetWindowThreadProcessId(hwnd, pidPtr);
+      final pid = pidPtr.value;
+      if (pid == 0) return null;
+
+      final handleResult = OpenProcess(
+        PROCESS_QUERY_LIMITED_INFORMATION,
+        false,
+        pid,
+      );
+      final processHandle = handleResult.value;
+      if (!processHandle.isValid) return null;
+
+      final buffer = calloc<Uint16>(MAX_PATH).cast<Utf16>();
+      final sizePtr = calloc<Uint32>();
+      try {
+        sizePtr.value = MAX_PATH;
+        final result = QueryFullProcessImageName(
+          processHandle,
+          PROCESS_NAME_WIN32,
+          PWSTR(buffer),
+          sizePtr,
+        );
+        if (!result.value) return null;
+        return buffer.toDartString();
+      } finally {
+        free(buffer);
+        free(sizePtr);
+        processHandle.close();
+      }
+    } finally {
+      free(pidPtr);
+    }
+  }
+
+  bool _isVisibleTopLevelWindow(HWND hwnd, {bool requireTitle = true}) {
+    if (hwnd.isNull) return false;
+    if (GetAncestor(hwnd, GA_ROOT).address != hwnd.address) return false;
+    if (GetWindow(hwnd, GW_OWNER).value.address != 0) return false;
+    final exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE).value;
+    if ((exStyle & WS_EX_TOOLWINDOW) != 0) return false;
+    if (!isWindowVisible(hwnd)) return false;
+    if (!requireTitle) return true;
+    final title = getWindowTitle(hwnd);
+    return title != null && title.trim().isNotEmpty;
+  }
+
+  /// Lists handles of visible top-level application windows with a title.
+  List<HWND> listVisibleWindowHandles() {
+    final handles = <HWND>[];
+    final callback = NativeCallable<WNDENUMPROC>.isolateLocal((
+      Pointer hwndPtr,
+      int lParam,
+    ) {
+      final hwnd = HWND(hwndPtr);
+      if (_isVisibleTopLevelWindow(hwnd)) handles.add(hwnd);
+      return 1;
+    }, exceptionalReturn: 0);
+    try {
+      EnumWindows(callback.nativeFunction, LPARAM(0));
+    } finally {
+      callback.close();
+    }
+    return handles;
+  }
+
+  /// Registers a handler invoked when a top-level window becomes visible.
+  void setWindowShownHandler(void Function(HWND hwnd)? handler) {
+    _windowShownHandler = handler;
+    if (handler == null) {
+      if (_windowShownHook != 0) {
+        UnhookWinEvent(_windowShownHook);
+        _windowShownHook = 0;
+      }
+      _windowShownCallback?.close();
+      _windowShownCallback = null;
+      if (identical(_windowShownOwner, this)) _windowShownOwner = null;
+      return;
+    }
+    if (_windowShownHook != 0) return;
+    _windowShownOwner = this;
+    _windowShownCallback ??= NativeCallable<WinEventProc>.listener(
+      _windowShownEventProc,
+    );
+    _windowShownHook = SetWinEventHook(
+      EVENT_OBJECT_SHOW,
+      EVENT_OBJECT_SHOW,
+      0,
+      _windowShownCallback!.nativeFunction,
+      0,
+      0,
+      WINEVENT_OUTOFCONTEXT,
+    );
+    if (_windowShownHook == 0) {
+      _windowShownCallback?.close();
+      _windowShownCallback = null;
+      if (identical(_windowShownOwner, this)) _windowShownOwner = null;
+    }
+  }
+
+  static void _windowShownEventProc(
+    int hWinEventHook,
+    int event,
+    int hwnd,
+    int idObject,
+    int idChild,
+    int dwEventThread,
+    int dwmsEventTime,
+  ) {
+    if (idObject != OBJID_WINDOW || hwnd == 0) return;
+    _windowShownOwner?._handleWindowShown(HWND(Pointer.fromAddress(hwnd)));
+  }
+
+  void _handleWindowShown(HWND hwnd) {
+    final handler = _windowShownHandler;
+    if (handler == null ||
+        !_isVisibleTopLevelWindow(hwnd, requireTitle: false)) {
+      return;
+    }
+    handler(hwnd);
   }
 }
