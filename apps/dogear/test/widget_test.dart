@@ -9,14 +9,8 @@ void main() {
     const color = Color(0x80123456);
 
     expect(color.toHexString(), '#123456');
-    expect(
-      color.toHexString(order: ColorHexOrder.RGBA),
-      '#12345680',
-    );
-    expect(
-      color.toHexString(order: ColorHexOrder.ARGB),
-      '#80123456',
-    );
+    expect(color.toHexString(order: ColorHexOrder.RGBA), '#12345680');
+    expect(color.toHexString(order: ColorHexOrder.ARGB), '#80123456');
     expect(
       color.toHexString(order: ColorHexOrder.RGB, withLeadingHash: false),
       '123456',
@@ -31,5 +25,7 @@ void main() {
     expect(state.closeToTray, UserPrefsDefaults.closeToTrayDefault);
     expect(state.showTrayIcon, UserPrefsDefaults.showTrayIconDefault);
     expect(state.autostart, UserPrefsDefaults.autostartDefault);
+    expect(state.language, UserPrefsDefaults.languageDefault);
+    expect(state.autoPinApps, isEmpty);
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/settings/application/user_preferences.dart';
+import '../../l10n/app_localizations.dart';
 import '../theme/theme.dart';
 
 class ThemeModeSelector extends ConsumerWidget {
@@ -14,6 +15,7 @@ class ThemeModeSelector extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appColors = context.appColors;
     final appTextStyles = context.appTextStyles;
+    final l10n = context.l10n;
     final themeMode = ref.watch(
       userPreferencesControllerProvider.select((prefs) => prefs.themeMode),
     );
@@ -41,8 +43,8 @@ class ThemeModeSelector extends ConsumerWidget {
                   vertical: 8,
                 ),
                 child: Text(
-                  mode.name,
-                  style: appTextStyles.body,
+                  l10n.t('theme.${mode.name}'),
+                  style: appTextStyles.control,
                 ),
               ),
           },

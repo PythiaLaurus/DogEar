@@ -1,5 +1,7 @@
 import 'package:dogear/features/settings/data/preferences_repository.dart';
+import 'package:dogear/features/settings/domain/auto_pin_app.dart';
 import 'package:dogear/features/settings/domain/user_preferences_state.dart';
+import 'package:dogear/l10n/app_language.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -14,6 +16,13 @@ void main() {
         showTrayIcon: false,
         autostart: true,
         themeMode: ThemeMode.dark,
+        language: AppLanguage.zh,
+        autoPinApps: const [
+          AutoPinApp(
+            displayName: 'Notes',
+            executablePath: r'C:\Apps\Notes.exe',
+          ),
+        ],
       );
 
       final restored = UserPreferencesState.fromJson(prefs.toJson());
@@ -23,40 +32,51 @@ void main() {
       expect(restored.showTrayIcon, isFalse);
       expect(restored.autostart, isTrue);
       expect(restored.themeMode, ThemeMode.dark);
-      expect(
-        restored.shortcut?.key,
-        UserPrefsDefaults.shortcutDefault.key,
-      );
+      expect(restored.language, AppLanguage.zh);
+      expect(restored.autoPinApps, hasLength(1));
+      expect(restored.autoPinApps.single.displayName, 'Notes');
+      expect(restored.autoPinApps.single.executablePath, r'C:\Apps\Notes.exe');
+      expect(restored.shortcut?.key, UserPrefsDefaults.shortcutDefault.key);
       expect(
         restored.shortcut?.modifiers,
         UserPrefsDefaults.shortcutDefault.modifiers,
       );
     });
 
-    test('legacy JSON without themeMode defaults to system', () {
-      final json = UserPreferencesState.initialize().toJson()
-        ..remove('themeMode');
+    test(
+      'legacy JSON without new fields defaults to system language and no auto-pin apps',
+      () {
+        final json = UserPreferencesState.initialize().toJson()
+          ..remove('themeMode')
+          ..remove('language')
+          ..remove('autoPinApps');
 
-      final restored = UserPreferencesState.fromJson(json);
+        final restored = UserPreferencesState.fromJson(json);
 
-      expect(restored.themeMode, ThemeMode.system);
-    });
+        expect(restored.themeMode, ThemeMode.system);
+        expect(restored.language, AppLanguage.system);
+        expect(restored.autoPinApps, isEmpty);
+      },
+    );
   });
 
   group('PreferencesRepository', () {
     const key = PreferencesRepository.storageKey;
 
-    test('load returns defaults when nothing is saved and persists them', () async {
-      final store = FakePreferencesStore();
-      final repository = PreferencesRepository(store);
+    test(
+      'load returns defaults when nothing is saved and persists them',
+      () async {
+        final store = FakePreferencesStore();
+        final repository = PreferencesRepository(store);
 
-      final prefs = await repository.load();
+        final prefs = await repository.load();
 
-      expect(prefs.closeToTray, UserPrefsDefaults.closeToTrayDefault);
-      expect(prefs.themeMode, ThemeMode.system);
-      expect(store.data[key], isNotNull);
-      expect(store.data[key]!['themeMode'], 'system');
-    });
+        expect(prefs.closeToTray, UserPrefsDefaults.closeToTrayDefault);
+        expect(prefs.themeMode, ThemeMode.system);
+        expect(store.data[key], isNotNull);
+        expect(store.data[key]!['themeMode'], 'system');
+      },
+    );
 
     test('load returns saved preferences', () async {
       final store = FakePreferencesStore();

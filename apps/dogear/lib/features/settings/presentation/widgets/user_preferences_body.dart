@@ -7,9 +7,10 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/color_picker/color_picker.dart';
 import '../../../../core/widgets/shortcut_recorder.dart';
 import '../../../../core/widgets/theme_mode_selector.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../../platform/hotkey_service.dart';
-import '../../../window_pinning/application/window_pinning_controller.dart';
 import '../../application/user_preferences.dart';
+import 'language_selector.dart';
 
 class UserPreferencesBody extends ConsumerStatefulWidget {
   const UserPreferencesBody({super.key});
@@ -23,12 +24,16 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
   Future<void> _pickColor(Color initialColor) async {
     final appColors = context.appColors;
     final appTextStyles = context.appTextStyles;
-    final pinning = ref.read(windowPinningControllerProvider.notifier);
+    final l10n = context.l10n;
+    final prefsController = ref.read(
+      userPreferencesControllerProvider.notifier,
+    );
 
     var selectedColor = initialColor;
 
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierDismissible: false,
       useRootNavigator: false,
       builder: (dialogContext) {
         return StatefulBuilder(
@@ -39,10 +44,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
               title: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Pick Indicator Color',
-                    style: appTextStyles.title,
-                  ),
+                  Text(l10n.t('colorPicker.title'), style: appTextStyles.title),
                   IconButton(
                     onPressed: () => Navigator.of(dialogContext).pop(false),
                     visualDensity: VisualDensity.compact,
@@ -58,7 +60,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
                   pickerColor: selectedColor,
                   onColorChanged: (color) {
                     setDialogState(() => selectedColor = color);
-                    pinning.updateOverlayColor(color);
+                    prefsController.previewDogEarColor(color.toARGB32());
                   },
                 ),
               ),
@@ -70,7 +72,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
                       SystemMouseCursors.click,
                     ),
                   ),
-                  child: const Text('Done'),
+                  child: Text(l10n.t('colorPicker.done')),
                 ),
               ],
             );
@@ -80,17 +82,16 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
     );
 
     if (confirmed == true) {
-      await ref
-          .read(userPreferencesControllerProvider.notifier)
-          .updateDogEarColor(selectedColor.toARGB32());
+      await prefsController.updateDogEarColor(selectedColor.toARGB32());
     } else {
-      pinning.updateOverlayColor(initialColor);
+      prefsController.cancelDogEarColorPreview(initialColor.toARGB32());
     }
   }
 
   Future<void> _resetUserPrefs() async {
     final appColors = context.appColors;
     final appTextStyles = context.appTextStyles;
+    final l10n = context.l10n;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -100,7 +101,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
           titlePadding: const EdgeInsets.fromLTRB(40, 40, 40, 30),
           backgroundColor: appColors.background,
           title: Text(
-            'Reset all setting to default?',
+            l10n.t('resetDialog.title'),
             style: appTextStyles.title,
             textAlign: TextAlign.center,
           ),
@@ -115,7 +116,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
                 ),
               ),
               child: Text(
-                'Confirm',
+                l10n.t('resetDialog.confirm'),
                 style: appTextStyles.bodyLarge.alertColor(),
               ),
             ),
@@ -127,7 +128,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
                 ),
               ),
               child: Text(
-                'Cancel',
+                l10n.t('resetDialog.cancel'),
                 style: appTextStyles.bodyLarge.contextColor(context),
               ),
             ),
@@ -146,13 +147,17 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(userPreferencesControllerProvider);
+    final l10n = context.l10n;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final category in SettingsCategory.values) ...[
-          _SectionHeader(title: category.title, icon: category.icon),
+          _SectionHeader(
+            title: l10n.t('category.${category.name}'),
+            icon: category.icon,
+          ),
           const SizedBox(height: 6),
           for (final item in category.items) _buildItem(context, item, prefs),
           const SizedBox(height: 24),
@@ -167,6 +172,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
     UserPreferencesState prefs,
   ) {
     final controller = ref.read(userPreferencesControllerProvider.notifier);
+    final l10n = context.l10n;
 
     switch (item) {
       case SettingsItem.shortcut:
@@ -191,13 +197,25 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
             child: ColorSwatchCircle(color: color, radius: 20),
           ).mouseRegion(),
         );
+      case SettingsItem.language:
+        return ListTile(
+          title: Text(
+            l10n.t('settings.language.title'),
+            style: context.appTextStyles.bodyLarge,
+          ),
+          subtitle: Text(
+            l10n.t('settings.language.description'),
+            style: context.appTextStyles.body,
+          ),
+          trailing: const LanguageSelector(),
+        );
       case SettingsItem.themeMode:
         return Column(
           children: [
             const SizedBox(height: 8),
             ListTile(
               title: Text(
-                item.function,
+                l10n.t('settings.themeMode.title'),
                 style: context.appTextStyles.bodyLarge,
               ),
               trailing: const ThemeModeSelector(),
@@ -243,10 +261,17 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
     EdgeInsetsGeometry? contentPadding,
   }) {
     final appTextStyles = context.appTextStyles;
+    final l10n = context.l10n;
     return ListTile(
       contentPadding: contentPadding,
-      title: Text(item.function, style: appTextStyles.bodyLarge),
-      subtitle: Text(item.description, style: appTextStyles.body),
+      title: Text(
+        l10n.t('settings.${item.name}.title'),
+        style: appTextStyles.bodyLarge,
+      ),
+      subtitle: Text(
+        l10n.t('settings.${item.name}.description'),
+        style: appTextStyles.body,
+      ),
       trailing: trailing,
     );
   }
@@ -258,9 +283,16 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
     required ValueChanged<bool> onChanged,
   }) {
     final appTextStyles = context.appTextStyles;
+    final l10n = context.l10n;
     return SwitchListTile(
-      title: Text(item.function, style: appTextStyles.bodyLarge),
-      subtitle: Text(item.description, style: appTextStyles.body),
+      title: Text(
+        l10n.t('settings.${item.name}.title'),
+        style: appTextStyles.bodyLarge,
+      ),
+      subtitle: Text(
+        l10n.t('settings.${item.name}.description'),
+        style: appTextStyles.body,
+      ),
       value: value,
       onChanged: onChanged,
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
@@ -274,6 +306,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
   Widget _resetButton(BuildContext context, SettingsItem item) {
     final appColors = context.appColors;
     final appTextStyles = context.appTextStyles;
+    final l10n = context.l10n;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -299,7 +332,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
                   SystemMouseCursors.click,
                 ),
               ),
-              child: Text(item.function),
+              child: Text(l10n.t('settings.${item.name}.title')),
             ),
           ],
         ),
@@ -322,7 +355,7 @@ class _SectionHeader extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           title,
-          style: TextStyle(
+          style: context.appTextStyles.body.copyWith(
             fontWeight: FontWeight.bold,
             color: Theme.of(context).colorScheme.primary,
           ),

@@ -2,12 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
+/// Primary Latin font family bundled with the application.
+const String appFontFamily = 'NotoSans';
+
+/// Simplified Chinese fallback used for CJK glyphs.
+const List<String> appFontFamilyFallback = ['NotoSansSC'];
+
 /// Text styles derived from the active [AppColors].
 class AppTextStyles {
   const AppTextStyles(this.colors);
-
-  static const String _fontFamily = 'NotoSans';
-  static const String _fontFamilyFallback = 'NotoSansSC';
 
   final AppColors colors;
 
@@ -16,9 +19,12 @@ class AppTextStyles {
     decoration: TextDecoration.none,
     fontWeight: FontWeight.normal,
     color: colors.textPrimary,
-    fontFamily: _fontFamily,
-    fontFamilyFallback: const [_fontFamilyFallback],
+    fontFamily: appFontFamily,
+    fontFamilyFallback: appFontFamilyFallback,
   );
+
+  /// Shared style for compact selectable controls such as theme and language.
+  TextStyle get control => body;
 
   TextStyle get bodySmall => body.copyWith(fontSize: 12);
   TextStyle get bodyExtraSmall => body.copyWith(fontSize: 10);

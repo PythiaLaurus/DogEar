@@ -3,6 +3,9 @@ import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
+import '../../../../l10n/app_language.dart';
+import 'auto_pin_app.dart';
+
 part 'user_preferences_state.freezed.dart';
 part 'user_preferences_state.g.dart';
 
@@ -15,6 +18,8 @@ abstract class UserPreferencesState with _$UserPreferencesState {
     @Default(UserPrefsDefaults.showTrayIconDefault) bool showTrayIcon,
     @Default(UserPrefsDefaults.autostartDefault) bool autostart,
     @Default(UserPrefsDefaults.themeModeDefault) ThemeMode themeMode,
+    @Default(UserPrefsDefaults.languageDefault) AppLanguage language,
+    @Default(UserPrefsDefaults.autoPinAppsDefault) List<AutoPinApp> autoPinApps,
   }) = _UserPreferencesState;
 
   factory UserPreferencesState.initialize() =>
@@ -35,4 +40,6 @@ abstract final class UserPrefsDefaults {
   static const bool showTrayIconDefault = true;
   static const bool autostartDefault = false;
   static const ThemeMode themeModeDefault = ThemeMode.system;
+  static const AppLanguage languageDefault = AppLanguage.system;
+  static const List<AutoPinApp> autoPinAppsDefault = [];
 }

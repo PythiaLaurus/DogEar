@@ -1,36 +1,377 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:dogear/core/theme/theme.dart';
-import 'package:dogear/features/settings/presentation/settings_page.dart';
+import 'package:dogear/core/widgets/color_picker/color_picker.dart';
+import 'package:dogear/features/dashboard/presentation/dashboard_page.dart';
+import 'package:dogear/features/settings/application/user_preferences.dart';
+import 'package:dogear/features/settings/data/preferences_repository.dart';
+import 'package:dogear/features/settings/presentation/widgets/language_selector.dart';
+import 'package:dogear/features/window_pinning/application/window_pinning_controller.dart';
+import 'package:dogear/l10n/app_localizations.dart';
+import 'package:dogear/platform/installed_apps_service.dart';
+import 'package:dogear/platform/window_service.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fakes.dart';
 
+class _LocalizedTestHost extends ConsumerWidget {
+  const _LocalizedTestHost({required this.harness});
+
+  final TestHarness harness;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs = ref.watch(userPreferencesControllerProvider);
+    final accent = Color(0xFF000000 | (prefs.dogEarColorArgb & 0xFFFFFF));
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(Brightness.light, accent),
+      locale: prefs.language.locale ?? const Locale('en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: const DashboardPage(),
+    );
+  }
+}
+
+Widget _testApp(TestHarness harness) => UncontrolledProviderScope(
+  container: harness.container,
+  child: _LocalizedTestHost(harness: harness),
+);
+
+Future<void> _useTallSurface(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(800, 1100));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+}
+
 void main() {
-  testWidgets('SettingsPage renders settings content with fake platform services', (
+  testWidgets('Dashboard renders settings tab and switches between all tabs', (
     tester,
   ) async {
+    await _useTallSurface(tester);
     final harness = TestHarness();
     addTearDown(harness.dispose);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: harness.container,
-        child: MaterialApp(
-          theme: buildAppTheme(Brightness.light),
-          home: const SettingsPage(),
-        ),
-      ),
-    );
-    await tester.pump();
+    await tester.pumpWidget(_testApp(harness));
+    await tester.pumpAndSettle();
 
-    expect(find.text('DogEar Settings'), findsOneWidget);
-    expect(find.text('Running Active'), findsOneWidget);
-    expect(find.text('Pinned Windows: 0'), findsOneWidget);
+    expect(find.text('DogEar'), findsOneWidget);
+    expect(find.text('DogEar Panel'), findsNothing);
     expect(find.text('Pin Active Window'), findsOneWidget);
     expect(find.text('Dog Ear Color'), findsOneWidget);
-    expect(find.text('Close to Tray'), findsOneWidget);
-    expect(find.text('Show Tray Icon'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
     expect(find.text('Autostart'), findsOneWidget);
+
+    await tester.tap(find.text('Pinned'));
+    await tester.pumpAndSettle();
+    expect(find.text('No pinned windows'), findsOneWidget);
+
+    await tester.tap(find.text('Auto-pin'));
+    await tester.pumpAndSettle();
+    expect(find.text('No auto-pin applications'), findsOneWidget);
+    expect(find.text('Custom application'), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pin Active Window'), findsOneWidget);
+  });
+
+  testWidgets(
+    'language choice updates UI strings and tray labels immediately',
+    (tester) async {
+      await _useTallSurface(tester);
+      final harness = TestHarness();
+      addTearDown(harness.dispose);
+
+      await tester.pumpWidget(_testApp(harness));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(LanguageSelector));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('中文'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('设置'), findsOneWidget);
+      expect(find.text('已固定'), findsOneWidget);
+      expect(find.text('自动固定'), findsOneWidget);
+      expect(find.text('折角颜色'), findsOneWidget);
+      expect(find.text('狗耳颜色'), findsNothing);
+      expect(find.text('语言'), findsOneWidget);
+      expect(find.text('DogEar'), findsOneWidget);
+      expect(harness.tray.openLabel, '打开面板');
+      expect(
+        harness.store.data[PreferencesRepository.storageKey]!['language'],
+        'zh',
+      );
+
+      await tester.tap(find.byType(LanguageSelector));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Settings'), findsOneWidget);
+      expect(find.text('Dog Ear Color'), findsOneWidget);
+      expect(find.text('DogEar'), findsOneWidget);
+      expect(harness.tray.openLabel, 'Open panel');
+      expect(
+        harness.store.data[PreferencesRepository.storageKey]!['language'],
+        'en',
+      );
+    },
+  );
+
+  testWidgets('pinned tab selection drives unpin and auto-pin actions', (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    final harness = TestHarness();
+    addTearDown(harness.dispose);
+    harness.windows
+      ..processName = 'code.exe'
+      ..nextToggle = const ToggleTopmostResult(
+        windowHandle: 100,
+        shouldTopmost: true,
+        isSuccess: true,
+      );
+    harness.container
+        .read(windowPinningControllerProvider.notifier)
+        .toggleUnderCursor();
+
+    await tester.pumpWidget(_testApp(harness));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pinned'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test Window'), findsOneWidget);
+    expect(find.textContaining('0x00000064'), findsOneWidget);
+    expect(find.textContaining('code.exe'), findsNWidgets(2));
+    expect(find.textContaining(r'C:\Apps\code.exe'), findsOneWidget);
+
+    TextButton actionButton(String label) =>
+        tester.widget<TextButton>(find.widgetWithText(TextButton, label));
+
+    expect(actionButton('Unpin').onPressed, isNull);
+    expect(actionButton('Auto-pin on launch').onPressed, isNull);
+
+    await tester.tap(find.text('Select all'));
+    await tester.pump();
+    expect(actionButton('Unpin').onPressed, isNotNull);
+    expect(actionButton('Auto-pin on launch').onPressed, isNotNull);
+    expect(find.text('Clear selection'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Auto-pin on launch'));
+    await tester.pumpAndSettle();
+
+    final apps = harness.container
+        .read(userPreferencesControllerProvider)
+        .autoPinApps;
+    expect(apps, hasLength(1));
+    expect(apps.single.displayName, 'code');
+    expect(apps.single.executablePath, r'C:\Apps\code.exe');
+
+    await tester.tap(find.text('Select all'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, 'Unpin'));
+    await tester.pumpAndSettle();
+
+    expect(harness.container.read(windowPinningControllerProvider), isEmpty);
+    expect(harness.overlay.removed, contains(100));
+    expect(find.text('No pinned windows'), findsOneWidget);
+  });
+
+  testWidgets(
+    'auto-pin picker searches installed apps, adds, removes, and picks a path',
+    (tester) async {
+      await _useTallSurface(tester);
+      final harness = TestHarness();
+      addTearDown(harness.dispose);
+      harness.installedApps.apps = const [
+        InstalledApp(name: 'Alpha App', executablePath: r'C:\Apps\alpha.exe'),
+        InstalledApp(name: 'Beta Tool', executablePath: r'C:\Apps\beta.exe'),
+      ];
+
+      await tester.pumpWidget(_testApp(harness));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Auto-pin'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No auto-pin applications'), findsOneWidget);
+      TextButton namedButton(String label) =>
+          tester.widget<TextButton>(find.widgetWithText(TextButton, label));
+      expect(namedButton('Remove').onPressed, isNull);
+
+      await tester.tap(find.text('Custom application'));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose an application'), findsOneWidget);
+      expect(find.text('Alpha App'), findsOneWidget);
+      expect(find.text('Beta Tool'), findsOneWidget);
+
+      await tester.tapAt(const Offset(4, 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose an application'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'beta');
+      await tester.pumpAndSettle();
+      expect(find.text('Alpha App'), findsNothing);
+      expect(find.text('Beta Tool'), findsOneWidget);
+
+      await tester.tap(find.text('Beta Tool'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Choose an application'), findsNothing);
+      expect(find.text('Beta Tool'), findsOneWidget);
+      var apps = harness.container
+          .read(userPreferencesControllerProvider)
+          .autoPinApps;
+      expect(apps.single.displayName, 'Beta Tool');
+      expect(apps.single.executablePath, r'C:\Apps\beta.exe');
+      expect(namedButton('Remove').onPressed, isNull);
+
+      await tester.tap(find.text('Select all'));
+      await tester.pump();
+      expect(namedButton('Remove').onPressed, isNotNull);
+      await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('No auto-pin applications'), findsOneWidget);
+      expect(
+        harness.container.read(userPreferencesControllerProvider).autoPinApps,
+        isEmpty,
+      );
+
+      harness.fileDialog.nextPath = r'D:\Tools\gamma.exe';
+      await tester.tap(find.text('Custom application'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose executable path...'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Choose an application'), findsNothing);
+      apps = harness.container
+          .read(userPreferencesControllerProvider)
+          .autoPinApps;
+      expect(apps.single.displayName, 'gamma');
+      expect(apps.single.executablePath, r'D:\Tools\gamma.exe');
+      expect(find.text('gamma'), findsOneWidget);
+    },
+  );
+
+  testWidgets('auto-pin picker shows load failure and retries', (tester) async {
+    await _useTallSurface(tester);
+    final harness = TestHarness();
+    addTearDown(harness.dispose);
+    harness.installedApps.shouldFail = true;
+
+    await tester.pumpWidget(_testApp(harness));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auto-pin'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom application'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load installed applications.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+
+    harness.installedApps
+      ..shouldFail = false
+      ..apps = const [
+        InstalledApp(name: 'Alpha App', executablePath: r'C:\Apps\alpha.exe'),
+      ];
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha App'), findsOneWidget);
+  });
+
+  testWidgets('color picker previews app accent live and cancel restores it', (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    final harness = TestHarness();
+    addTearDown(harness.dispose);
+    const original = Color(UserPrefsDefaults.dogEarColorArgbDefault);
+    const preview = Color(0xFF00AA88);
+    const confirmed = Color(0xFF2266DD);
+
+    await tester.pumpWidget(_testApp(harness));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(
+        tester.element(find.text('Pin Active Window')),
+      ).colorScheme.primary,
+      original,
+    );
+
+    await tester.tap(find.byType(ColorSwatchCircle));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick Dog Ear Color'), findsOneWidget);
+
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick Dog Ear Color'), findsOneWidget);
+
+    final controller = harness.container.read(
+      userPreferencesControllerProvider.notifier,
+    );
+    controller.previewDogEarColor(preview.toARGB32());
+    await tester.pumpAndSettle();
+
+    expect(
+      Theme.of(
+        tester.element(find.text('Pick Dog Ear Color')),
+      ).colorScheme.primary,
+      preview,
+    );
+    expect(harness.overlay.colors.last, preview);
+    expect(harness.store.data, isEmpty);
+
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pick Dog Ear Color'), findsNothing);
+    expect(
+      Theme.of(
+        tester.element(find.text('Pin Active Window')),
+      ).colorScheme.primary,
+      original,
+    );
+    expect(harness.overlay.colors.last, original);
+    expect(harness.store.data, isEmpty);
+    expect(
+      harness.container.read(userPreferencesControllerProvider).dogEarColorArgb,
+      UserPrefsDefaults.dogEarColorArgbDefault,
+    );
+
+    await tester.tap(find.byType(ColorSwatchCircle));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(HexInputField),
+        matching: find.byType(TextField),
+      ),
+      '#2266DD',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(
+      harness.store.data[PreferencesRepository.storageKey]!['dogEarColorArgb'],
+      confirmed.toARGB32(),
+    );
+    expect(
+      Theme.of(
+        tester.element(find.text('Pin Active Window')),
+      ).colorScheme.primary,
+      confirmed,
+    );
   });
 }

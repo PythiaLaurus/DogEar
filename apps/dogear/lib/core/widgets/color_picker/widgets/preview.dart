@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import '../../../theme/theme.dart';
 import '../painters/painters.dart';
 import '../utils/color_utils.dart';
@@ -39,7 +40,7 @@ class ColorPreviewEditor extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "HEX Color",
+                    context.l10n.t('colorPicker.hexLabel'),
                     style: appTextStyles.bodySmall.copyWith(
                       color: appColors.textDisabled,
                       fontSize: 10,

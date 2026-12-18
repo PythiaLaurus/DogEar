@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../theme/theme.dart';
 
 class ShortcutRecorder extends StatefulWidget {
@@ -161,7 +162,7 @@ class _ShortcutRecorderState extends State<ShortcutRecorder> {
           child: Text(
             _isRecording
                 ? _editingHotKey == null
-                      ? "Press any key..."
+                      ? context.l10n.t('shortcut.pressAnyKey')
                       : _formatHotKey(_editingHotKey)
                 : _formatHotKey(widget.hotkeyDisplayed),
             style: appTextStyles.body.copyWith(
@@ -176,7 +177,7 @@ class _ShortcutRecorderState extends State<ShortcutRecorder> {
   }
 
   String _formatHotKey(HotKey? hotKey) {
-    if (hotKey == null) return 'No Shortcut';
+    if (hotKey == null) return context.l10n.t('shortcut.none');
     List<String> parts = [];
     if (hotKey.modifiers != null) {
       for (var m in hotKey.modifiers!) {

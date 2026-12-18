@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/settings/application/user_preferences.dart';
+import '../features/window_pinning/application/window_pinning_controller.dart';
 import '../platform/hotkey_service.dart';
 import '../platform/tray_service.dart';
 import 'app_window_controller.dart';
@@ -35,6 +36,7 @@ class AppStartup extends _$AppStartup {
       await ref
           .read(userPreferencesControllerProvider.notifier)
           .applyInitialEffects();
+      ref.read(windowPinningControllerProvider.notifier).reconcileAutoPinApps();
       state = true;
     } catch (error) {
       debugPrint('Application startup failed: $error');
