@@ -15,27 +15,42 @@ DogEar is a Windows desktop utility that keeps selected application windows on t
   <sub>A pinned window with the corner marker.</sub>
 </p>
 
-<p>
-  <img src="./screenshots/app_001.png" height="360" alt="DogEar settings window">
-  <br>
-  <sub>Settings window.</sub>
-</p>
-
-<p>
-  <img src="./screenshots/app_002.png" height="360" alt="DogEar color picker">
-  <br>
-  <sub>Indicator color customization.</sub>
-</p>
+<table>
+  <tr>
+    <td align="center" valign="top">
+      <a href="./screenshots/app_001.png"><img src="./screenshots/app_001.png" height="360" alt="DogEar settings"></a>
+      <br>
+      <sub>Settings: shortcut, Dog Ear color and size, theme, language, tray, and autostart.</sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="./screenshots/app_002.png"><img src="./screenshots/app_002.png" height="360" alt="Dog Ear color picker"></a>
+      <br>
+      <sub>Dog Ear color picker with live overlay and accent preview.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <a href="./screenshots/app_003.png"><img src="./screenshots/app_003.png" height="360" alt="Pinned windows page"></a>
+      <br>
+      <sub>Pinned windows with details and batch unpin or auto-pin actions.</sub>
+    </td>
+    <td align="center" valign="top">
+      <a href="./screenshots/app_004.png"><img src="./screenshots/app_004.png" height="360" alt="Auto-pin page"></a>
+      <br>
+      <sub>Auto-pin rules applied at startup and when matching windows appear.</sub>
+    </td>
+  </tr>
+</table>
 
 ## Features
 
 - Pin or unpin the window under the cursor with a configurable global hotkey.
 - Native corner indicator for each pinned window that follows the window and scales with its display DPI without taking focus or blocking input.
 - Dashboard with three pages:
-  - **Settings** for the hotkey, dog ear color, theme, language, tray, and autostart options.
+  - **Settings** for the hotkey, dog ear color and size, theme, language, tray, and autostart options.
   - **Pinned** listing each pinned window's title, handle, process, and executable path, with row selection to unpin windows or add them to auto-pin.
   - **Auto-pin** managing applications that are pinned automatically at startup and whenever a matching window appears. Choose from installed applications or pick an executable path.
-- Adjustable corner size and live dog ear color preview that also drives the app's accent color, with light, dark, and system themes.
+- Adjustable corner size from 4 to 40 using the slider or direct numeric input, and live dog ear color preview that also drives the app's accent color, with light, dark, and system themes.
 - Interface language support for English, Simplified Chinese, and the system language.
 - System tray integration, optional close-to-tray, autostart on sign-in, and single-instance behavior.
 
