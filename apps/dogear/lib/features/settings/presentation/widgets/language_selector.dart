@@ -24,6 +24,7 @@ class LanguageSelector extends ConsumerWidget {
 
     return PopupMenuButton<AppLanguage>(
       tooltip: '',
+      borderRadius: BorderRadius.circular(10),
       position: PopupMenuPosition.under,
       color: appColors.background,
       surfaceTintColor: Colors.transparent,
@@ -42,25 +43,28 @@ class LanguageSelector extends ConsumerWidget {
             value: option,
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 22,
-                  child: option == language
-                      ? Icon(Icons.check_rounded, size: 18, color: accent)
-                      : null,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  l10n.t('language.${option.name}'),
-                  style: appTextStyles.control.copyWith(
-                    fontWeight: option == language
-                        ? FontWeight.w600
-                        : FontWeight.normal,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    child: option == language
+                        ? Icon(Icons.check_rounded, size: 18, color: accent)
+                        : null,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    l10n.t('language.${option.name}'),
+                    style: appTextStyles.control.copyWith(
+                      fontWeight: option == language
+                          ? FontWeight.w600
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],

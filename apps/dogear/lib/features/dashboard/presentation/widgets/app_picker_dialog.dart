@@ -266,6 +266,7 @@ class _InstalledAppRow extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         hoverColor: appColors.onHover,
+        mouseCursor: SystemMouseCursors.click,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),

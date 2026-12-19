@@ -154,6 +154,7 @@ class _PinnedWindowRow extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
           hoverColor: appColors.onHover,
+          mouseCursor: SystemMouseCursors.click,
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),

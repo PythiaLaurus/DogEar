@@ -52,7 +52,11 @@ ThemeData buildAppTheme(Brightness brightness, Color accentColor) {
       selectionColor: colors.onHover,
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(visualDensity: VisualDensity.comfortable),
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.comfortable,
+        enabledMouseCursor: SystemMouseCursors.click,
+        disabledMouseCursor: MouseCursor.defer,
+      ),
     ),
   );
 }

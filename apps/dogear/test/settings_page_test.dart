@@ -12,8 +12,10 @@ import 'package:dogear/features/window_pinning/application/window_pinning_contro
 import 'package:dogear/l10n/app_localizations.dart';
 import 'package:dogear/platform/installed_apps_service.dart';
 import 'package:dogear/platform/window_service.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -183,6 +185,138 @@ void main() {
     );
   });
 
+  testWidgets('panel text buttons center labels and expose click cursor', (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    final harness = TestHarness();
+    addTearDown(harness.dispose);
+
+    await tester.pumpWidget(_testApp(harness));
+    await tester.pumpAndSettle();
+
+    final popup = tester.widget<PopupMenuButton<AppLanguage>>(
+      find.descendant(
+        of: find.byType(LanguageSelector),
+        matching: find.byType(PopupMenuButton<AppLanguage>),
+      ),
+    );
+    expect(popup.borderRadius, BorderRadius.circular(10));
+    final popupInkWell = tester.widget<InkWell>(
+      find
+          .descendant(
+            of: find.byType(PopupMenuButton<AppLanguage>),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    expect(popupInkWell.borderRadius, BorderRadius.circular(10));
+
+    await tester.tap(find.text('Auto-pin'));
+    await tester.pumpAndSettle();
+
+    final button = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Custom application'),
+    );
+    final style = button.style!;
+    expect(
+      style.padding?.resolve(const <WidgetState>{}),
+      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    );
+    expect(style.visualDensity, VisualDensity.standard);
+    expect(
+      style.mouseCursor?.resolve(const <WidgetState>{}),
+      SystemMouseCursors.click,
+    );
+    expect(
+      style.mouseCursor?.resolve(const {WidgetState.disabled}),
+      MouseCursor.defer,
+    );
+    final textStyle = style.textStyle!.resolve(const <WidgetState>{})!;
+    expect(textStyle.height, 1.2);
+    expect(textStyle.leadingDistribution, TextLeadingDistribution.even);
+    expect(
+      tester
+          .getSize(find.widgetWithText(TextButton, 'Custom application'))
+          .height,
+      moreOrLessEquals(27),
+    );
+  });
+
+  testWidgets('new interactive controls expose the click cursor', (
+    tester,
+  ) async {
+    await _useTallSurface(tester);
+    final harness = TestHarness(
+      initial: UserPreferencesState.initialize().copyWith(
+        autoPinApps: const [
+          AutoPinApp(
+            displayName: 'Notes',
+            executablePath: r'C:\Apps\Notes.exe',
+          ),
+        ],
+      ),
+    );
+    addTearDown(harness.dispose);
+    harness.installedApps.apps = const [
+      InstalledApp(name: 'Alpha App', executablePath: r'C:\Apps\alpha.exe'),
+    ];
+    harness.windows.nextToggle = const ToggleTopmostResult(
+      windowHandle: 100,
+      shouldTopmost: true,
+      isSuccess: true,
+    );
+    harness.container
+        .read(windowPinningControllerProvider.notifier)
+        .toggleUnderCursor();
+
+    await tester.pumpWidget(_testApp(harness));
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: const Offset(1, 1));
+    addTearDown(gesture.removePointer);
+
+    Future<void> expectClickCursor(Finder target) async {
+      await gesture.moveTo(tester.getCenter(target));
+      await tester.pump();
+      expect(
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+        SystemMouseCursors.click,
+        reason: 'Expected click cursor over $target',
+      );
+    }
+
+    await expectClickCursor(find.text('Pinned'));
+    await expectClickCursor(find.text('Light'));
+    await expectClickCursor(find.byType(LanguageSelector));
+
+    await tester.tap(find.byType(LanguageSelector));
+    await tester.pumpAndSettle();
+    await expectClickCursor(find.text('中文'));
+    await tester.tap(find.text('中文'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(LanguageSelector));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Pinned'));
+    await tester.pumpAndSettle();
+    await expectClickCursor(find.text('Test Window'));
+    await expectClickCursor(find.text('Select all'));
+
+    await tester.tap(find.text('Auto-pin'));
+    await tester.pumpAndSettle();
+    await expectClickCursor(find.text('Notes'));
+    await expectClickCursor(find.text('Custom application'));
+
+    await tester.tap(find.text('Custom application'));
+    await tester.pumpAndSettle();
+    await expectClickCursor(find.text('Alpha App'));
+    await expectClickCursor(find.text('Choose executable path...'));
+  });
+
   testWidgets('pinned tab selection drives unpin and auto-pin actions', (
     tester,
   ) async {
@@ -299,9 +433,9 @@ void main() {
         ),
       );
       final appListRect = tester.getRect(appListFinder);
-      expect(choosePathRect.top - searchRect.bottom, moreOrLessEquals(12.5));
-      expect(appListRect.top - choosePathRect.bottom, moreOrLessEquals(3.5));
-      expect(appListRect.top - searchRect.bottom, moreOrLessEquals(28));
+      expect(choosePathRect.top - searchRect.bottom, moreOrLessEquals(16.5));
+      expect(appListRect.top - choosePathRect.bottom, moreOrLessEquals(7.5));
+      expect(appListRect.top - searchRect.bottom, moreOrLessEquals(38));
       expect(appListRect.bottom, moreOrLessEquals(dialogRect.bottom));
 
       await tester.tapAt(const Offset(4, 4));

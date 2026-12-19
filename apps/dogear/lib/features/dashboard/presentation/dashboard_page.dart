@@ -87,43 +87,51 @@ class _DashboardTabBar extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      child: CupertinoSlidingSegmentedControl<DashboardTab>(
-        groupValue: selected,
-        thumbColor: appColors.background,
-        backgroundColor: appColors.primary,
-        onValueChanged: (tab) {
-          if (tab != null) onChanged(tab);
-        },
-        children: {
-          for (final tab in DashboardTab.values)
-            tab: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    tab.icon,
-                    size: 17,
-                    color: tab == selected ? accent : appColors.textPrimary,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      l10n.t('tab.${tab.name}'),
-                      overflow: TextOverflow.ellipsis,
-                      style: styles.body.copyWith(
-                        fontWeight: tab == selected
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                        color: tab == selected ? accent : appColors.textPrimary,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: CupertinoSlidingSegmentedControl<DashboardTab>(
+          groupValue: selected,
+          thumbColor: appColors.background,
+          backgroundColor: appColors.primary,
+          onValueChanged: (tab) {
+            if (tab != null) onChanged(tab);
+          },
+          children: {
+            for (final tab in DashboardTab.values)
+              tab: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      tab.icon,
+                      size: 17,
+                      color: tab == selected ? accent : appColors.textPrimary,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        l10n.t('tab.${tab.name}'),
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.body.copyWith(
+                          fontWeight: tab == selected
+                              ? FontWeight.w600
+                              : FontWeight.normal,
+                          color: tab == selected
+                              ? accent
+                              : appColors.textPrimary,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-        },
+          },
+        ),
       ),
     );
   }
