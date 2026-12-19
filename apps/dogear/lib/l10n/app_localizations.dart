@@ -93,7 +93,7 @@ class AppLocalizations {
     'autoPin.remove': 'Remove',
     'picker.title': 'Choose an application',
     'picker.searchHint': 'Search applications',
-    'picker.choosePath': 'Choose executable path...',
+    'picker.choosePath': 'Choose executable…',
     'picker.loading': 'Loading applications...',
     'picker.empty': 'No applications found',
     'picker.error': 'Could not load installed applications.',

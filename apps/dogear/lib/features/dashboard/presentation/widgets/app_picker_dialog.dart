@@ -88,22 +88,27 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
 
     return Dialog(
       backgroundColor: appColors.background,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.only(top: 16),
         child: SizedBox(
-          width: 420,
+          width: 480,
           height: 500,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(l10n.t('picker.title'), style: styles.title),
+                      child: Text(
+                        l10n.t('picker.title'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.title,
+                      ),
                     ),
                     PanelTextButton(
                       icon: Icons.folder_open_rounded,
@@ -122,7 +127,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
               ),
               const SizedBox(height: 6),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
                   controller: _searchController,
                   style: styles.body,
@@ -233,7 +238,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
     return ScrollbarTheme(
       data: const ScrollbarThemeData(crossAxisMargin: 6),
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         itemCount: filtered.length,
         separatorBuilder: (_, _) => const SizedBox(height: 2),
         itemBuilder: (context, index) {
