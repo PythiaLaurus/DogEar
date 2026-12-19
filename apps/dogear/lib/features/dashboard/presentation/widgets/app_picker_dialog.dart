@@ -91,66 +91,75 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        padding: const EdgeInsets.only(top: 16),
         child: SizedBox(
-          width: 380,
+          width: 420,
           height: 500,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(l10n.t('picker.title'), style: styles.title),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    visualDensity: VisualDensity.compact,
-                    mouseCursor: SystemMouseCursors.click,
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(l10n.t('picker.title'), style: styles.title),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      visualDensity: VisualDensity.compact,
+                      mouseCursor: SystemMouseCursors.click,
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 6),
-              TextField(
-                controller: _searchController,
-                style: styles.body,
-                onChanged: (value) => setState(() => _query = value),
-                decoration: InputDecoration(
-                  hintText: l10n.t('picker.searchHint'),
-                  hintStyle: styles.body.copyWith(
-                    color: appColors.textDisabled,
-                  ),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    size: 20,
-                    color: appColors.textDisabled,
-                  ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 38,
-                    minHeight: 36,
-                  ),
-                  filled: true,
-                  fillColor: appColors.primary,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: accent, width: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: TextField(
+                  controller: _searchController,
+                  style: styles.body,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: l10n.t('picker.searchHint'),
+                    hintStyle: styles.body.copyWith(
+                      color: appColors.textDisabled,
+                    ),
+                    prefixIcon: Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: appColors.textDisabled,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(
+                      minWidth: 38,
+                      minHeight: 36,
+                    ),
+                    filled: true,
+                    fillColor: appColors.primary,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide(color: accent, width: 1),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: PanelTextButton(
-                  icon: Icons.folder_open_rounded,
-                  label: l10n.t('picker.choosePath'),
-                  onPressed: _choosePath,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: PanelTextButton(
+                    icon: Icons.folder_open_rounded,
+                    label: l10n.t('picker.choosePath'),
+                    onPressed: _choosePath,
+                  ),
                 ),
               ),
               const SizedBox(height: 1),
@@ -225,22 +234,27 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
         ),
       );
     }
-    return ListView.separated(
-      padding: const EdgeInsets.only(top: 8),
-      itemCount: filtered.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 2),
-      itemBuilder: (context, index) {
-        final app = filtered[index];
-        return _InstalledAppRow(
-          app: app,
-          onTap: () => Navigator.of(context).pop(
-            AutoPinApp(
-              displayName: app.name,
-              executablePath: app.executablePath,
+    // The list viewport spans the dialog width so its scrollbar sits in the
+    // right gutter; horizontal list padding keeps item margins unchanged.
+    return ScrollbarTheme(
+      data: const ScrollbarThemeData(crossAxisMargin: 6),
+      child: ListView.separated(
+        padding: const EdgeInsets.only(top: 8, left: 20, right: 20),
+        itemCount: filtered.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 2),
+        itemBuilder: (context, index) {
+          final app = filtered[index];
+          return _InstalledAppRow(
+            app: app,
+            onTap: () => Navigator.of(context).pop(
+              AutoPinApp(
+                displayName: app.name,
+                executablePath: app.executablePath,
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

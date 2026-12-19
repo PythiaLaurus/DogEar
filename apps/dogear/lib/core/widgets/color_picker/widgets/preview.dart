@@ -21,39 +21,48 @@ class ColorPreviewEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final appColors = context.appColors;
     final appTextStyles = context.appTextStyles;
+    final selectionColor = Color.alphaBlend(
+      appColors.textPrimary.withValues(alpha: 0.18),
+      appColors.background,
+    );
 
-    return Column(
-      spacing: 16,
-      children: [
-        // RGBA Inputs
-        RGBAInputField(color: color, onColorChanged: onColorChanged),
+    return TextSelectionTheme(
+      data: TextSelectionTheme.of(
+        context,
+      ).copyWith(selectionColor: selectionColor),
+      child: Column(
+        spacing: 16,
+        children: [
+          // RGBA Inputs
+          RGBAInputField(color: color, onColorChanged: onColorChanged),
 
-        // Swatch Color and Hex Input
-        Row(
-          children: [
-            // Swatch Circle
-            ColorSwatchCircle(color: color),
-            const SizedBox(width: 12),
-            // Hex Input
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.l10n.t('colorPicker.hexLabel'),
-                    style: appTextStyles.bodySmall.copyWith(
-                      color: appColors.textDisabled,
-                      fontSize: 10,
+          // Swatch Color and Hex Input
+          Row(
+            children: [
+              // Swatch Circle
+              ColorSwatchCircle(color: color),
+              const SizedBox(width: 12),
+              // Hex Input
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.t('colorPicker.hexLabel'),
+                      style: appTextStyles.bodySmall.copyWith(
+                        color: appColors.textDisabled,
+                        fontSize: 10,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  HexInputField(color: color, onColorChanged: onColorChanged),
-                ],
+                    const SizedBox(height: 4),
+                    HexInputField(color: color, onColorChanged: onColorChanged),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
