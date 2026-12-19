@@ -199,11 +199,10 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
           ).mouseRegion(),
         );
       case SettingsItem.dogEarSize:
-        return _preferenceTile(
+        return _controlTile(
           context,
-          item: item,
-          contentPadding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
-          trailing: const DogEarSizeSelector(),
+          item,
+          DogEarSizeSelector(size: prefs.dogEarSize),
         );
       case SettingsItem.language:
         return ListTile(
@@ -218,18 +217,7 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
           trailing: const LanguageSelector(),
         );
       case SettingsItem.themeMode:
-        return Column(
-          children: [
-            const SizedBox(height: 8),
-            ListTile(
-              title: Text(
-                l10n.t('settings.themeMode.title'),
-                style: context.appTextStyles.bodyLarge,
-              ),
-              trailing: const ThemeModeSelector(),
-            ),
-          ],
-        );
+        return _controlTile(context, item, const ThemeModeSelector());
       case SettingsItem.closeToTray:
         return _switchTile(
           context,
@@ -260,6 +248,20 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
       case SettingsItem.resetUserPrefs:
         return _resetButton(context, item);
     }
+  }
+
+  Widget _controlTile(
+    BuildContext context,
+    SettingsItem item,
+    Widget trailing,
+  ) {
+    return ListTile(
+      title: Text(
+        context.l10n.t('settings.${item.name}.title'),
+        style: context.appTextStyles.bodyLarge,
+      ),
+      trailing: trailing,
+    );
   }
 
   Widget _preferenceTile(

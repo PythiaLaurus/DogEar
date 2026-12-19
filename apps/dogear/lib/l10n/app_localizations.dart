@@ -50,8 +50,6 @@ class AppLocalizations {
     'settings.dogEarColor.description':
         'Color of the overlay indicator and app accent',
     'settings.dogEarSize.title': 'Dog Ear Size',
-    'settings.dogEarSize.description':
-        'Size of the corner overlay indicator, scaled by window DPI',
     'settings.language.title': 'Language',
     'settings.language.description': 'Interface language',
     'settings.themeMode.title': 'App Theme',
@@ -117,7 +115,6 @@ class AppLocalizations {
     'settings.dogEarColor.title': '折角颜色',
     'settings.dogEarColor.description': '覆盖标记与应用主题的强调色',
     'settings.dogEarSize.title': '折角大小',
-    'settings.dogEarSize.description': '覆盖标记的大小，随窗口 DPI 缩放',
     'settings.language.title': '语言',
     'settings.language.description': '界面显示语言',
     'settings.themeMode.title': '应用主题',
