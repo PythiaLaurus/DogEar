@@ -105,6 +105,12 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
                     Expanded(
                       child: Text(l10n.t('picker.title'), style: styles.title),
                     ),
+                    PanelTextButton(
+                      icon: Icons.folder_open_rounded,
+                      label: l10n.t('picker.choosePath'),
+                      onPressed: _choosePath,
+                    ),
+                    const SizedBox(width: 2),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
                       visualDensity: VisualDensity.compact,
@@ -150,19 +156,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: PanelTextButton(
-                    icon: Icons.folder_open_rounded,
-                    label: l10n.t('picker.choosePath'),
-                    onPressed: _choosePath,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 1),
+              const SizedBox(height: 8),
               Expanded(
                 child: _buildBody(
                   context,

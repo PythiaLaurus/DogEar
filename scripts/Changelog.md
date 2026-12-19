@@ -6,5 +6,5 @@
 - **Theme accent**: The dog ear color now drives the app's accent color with live preview; cancelling the color picker restores the previous color, and clicking outside no longer closes it.
 - **DPI-aware corner marker**: The corner indicator scales with the target window's display DPI.
 - **Chinese copy and typography**: Simplified Chinese uses “折角颜色”, and Chinese text renders consistently across headings and controls.
-- **Interaction polish**: Clickable controls show the hand cursor, hover backgrounds keep rounded corners, text action labels are vertically centered, and the application picker scrollbar stays clear of list items.
+- **Interaction polish**: Clickable controls show the hand cursor, hover backgrounds keep rounded corners, text action labels are vertically centered, and the application picker scrollbar stays clear of list items. The executable-path action sits in the picker header beside the title.
 - **Color picker text selection**: Selected RGBA and HEX values use a stronger highlight so the selection is clearly visible.
