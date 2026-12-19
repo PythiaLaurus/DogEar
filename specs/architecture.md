@@ -59,7 +59,7 @@ apps/dogear/lib/
   - Window enumeration selects visible, unowned, non-tool, top-level windows with a title. Unowned excludes owned dialogs and popups.
   - Shown notifications observe top-level show events and accept visible unowned windows before a title is assigned, falling back to the process name.
 - `OverlayService`: `onTargetDestroyed` callback, `addOverlay(targetHandle)`, `removeOverlay(targetHandle)`, `updateColor(color)`, `updateLogicalSize(logicalSize)`, and `dispose()`. Implementations own native overlay windows, window-class registration, and WinEvent hooks.
-  - Overlay physical size is derived from the configured logical size (12 to 40, default 20) and the target window's DPI relative to the 96 DPI baseline.
+  - Overlay physical size is derived from the configured logical size (4 to 40, default 20) and the target window's DPI relative to the 96 DPI baseline.
   - Changing the logical size resizes every tracked overlay immediately; new overlays use the current value. Region geometry and window bounds update when size or target DPI changes.
   - Overlays stay anchored to the target window's extended-frame top-right corner and re-evaluate on show and location-change events.
 - `InstalledAppsService`: `listInstalledApps()` returns de-duplicated `InstalledApp(name, executablePath)` entries from Start Menu shortcuts whose targets are existing `.exe` files. Uninstall, readme, documentation, and website shortcuts are excluded. Failures propagate so the picker can offer retry.

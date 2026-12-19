@@ -1,5 +1,5 @@
 /// Minimum logical size of the dog ear overlay at standard 96 DPI.
-const int minOverlayLogicalSize = 12;
+const int minOverlayLogicalSize = 4;
 
 /// Maximum logical size of the dog ear overlay at standard 96 DPI.
 const int maxOverlayLogicalSize = 40;

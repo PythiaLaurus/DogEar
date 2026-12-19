@@ -57,17 +57,18 @@ class _DogEarSizeSelectorState extends ConsumerState<DogEarSizeSelector> {
   }
 
   void _handleFocusChanged() {
-    if (_focusNode.hasFocus) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_focusNode.hasFocus) return;
-        _sizeController.selection = TextSelection(
-          baseOffset: 0,
-          extentOffset: _sizeController.text.length,
-        );
-      });
-      return;
-    }
+    if (_focusNode.hasFocus) return;
     _commitTypedSize();
+  }
+
+  void _selectAllText() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_focusNode.hasFocus) return;
+      _sizeController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _sizeController.text.length,
+      );
+    });
   }
 
   void _commitTypedSize() {
@@ -138,39 +139,16 @@ class _DogEarSizeSelectorState extends ConsumerState<DogEarSizeSelector> {
         SizedBox(
           width: 46,
           height: 40,
-          child: ValueListenableBuilder<TextEditingValue>(
-            valueListenable: _sizeController,
-            builder: (context, value, child) {
-              final selection = value.selection;
-              final allSelected =
-                  value.text.isNotEmpty &&
-                  selection.isValid &&
-                  !selection.isCollapsed &&
-                  selection.start == 0 &&
-                  selection.end == value.text.length;
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _focusNode.requestFocus,
-                child: Container(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: appColors.primary,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: TextSelectionTheme(
-                    data: TextSelectionTheme.of(context).copyWith(
-                      selectionColor: allSelected
-                          ? Colors.transparent
-                          : selectionColor,
-                    ),
-                    child: child!,
-                  ),
-                ),
-              );
-            },
-            child: SizedBox(
-              width: 46,
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: appColors.primary,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: TextSelectionTheme(
+              data: TextSelectionTheme.of(
+                context,
+              ).copyWith(selectionColor: selectionColor),
               child: TextField(
                 controller: _sizeController,
                 focusNode: _focusNode,
@@ -183,6 +161,7 @@ class _DogEarSizeSelectorState extends ConsumerState<DogEarSizeSelector> {
                 cursorColor: accent,
                 cursorWidth: 1.5,
                 cursorHeight: 16,
+                onTap: _selectAllText,
                 onSubmitted: (_) {
                   _commitTypedSize();
                   _focusNode.unfocus();
@@ -191,8 +170,8 @@ class _DogEarSizeSelectorState extends ConsumerState<DogEarSizeSelector> {
                 decoration: const InputDecoration(
                   counterText: '',
                   isDense: true,
-                  isCollapsed: true,
-                  contentPadding: EdgeInsets.zero,
+                  isCollapsed: false,
+                  contentPadding: EdgeInsets.only(top: 13.5, bottom: 0),
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
