@@ -156,7 +156,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Expanded(
                 child: _buildBody(
                   context,
@@ -233,7 +233,7 @@ class _AppPickerDialogState extends ConsumerState<AppPickerDialog> {
     return ScrollbarTheme(
       data: const ScrollbarThemeData(crossAxisMargin: 6),
       child: ListView.separated(
-        padding: const EdgeInsets.only(top: 8, left: 20, right: 20),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
         itemCount: filtered.length,
         separatorBuilder: (_, _) => const SizedBox(height: 2),
         itemBuilder: (context, index) {
