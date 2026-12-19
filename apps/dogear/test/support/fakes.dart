@@ -131,9 +131,15 @@ class FakeOverlayService implements OverlayService {
   int nextOverlayHandle = 500;
   bool failAdd = false;
   bool disposed = false;
+  final List<int> overlaySizes = [];
   final List<int> added = [];
   final List<int> removed = [];
   final List<Color> colors = [];
+
+  @override
+  void updateLogicalSize(int logicalSize) {
+    overlaySizes.add(logicalSize);
+  }
 
   @override
   int addOverlay(int targetHandle) {

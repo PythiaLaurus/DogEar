@@ -8,6 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../platform/autostart_service.dart';
 import '../../../platform/hotkey_service.dart';
+import '../../../platform/overlay_metrics.dart';
 import '../../../platform/providers.dart';
 import '../../../platform/tray_service.dart';
 import '../../window_pinning/application/pin_toggle_provider.dart';
@@ -24,6 +25,7 @@ part 'user_preferences.g.dart';
 @Riverpod(keepAlive: true)
 class UserPreferencesController extends _$UserPreferencesController {
   bool _colorPreviewActive = false;
+  bool _sizePreviewActive = false;
 
   @override
   UserPreferencesState build() {
@@ -33,7 +35,7 @@ class UserPreferencesController extends _$UserPreferencesController {
   PreferencesRepository get _repository =>
       ref.read(preferencesRepositoryProvider);
 
-  /// Applies saved hotkey, overlay color, and autostart after startup (called once).
+  /// Applies saved hotkey, overlay color, overlay size, and autostart after startup.
   Future<void> applyInitialEffects() async {
     try {
       await _replaceShortcut(oldShortcut: null, newShortcut: state.shortcut);
@@ -41,6 +43,7 @@ class UserPreferencesController extends _$UserPreferencesController {
       debugPrint('Failed to register initial shortcut: $error');
     }
     _applyOverlayColor(state.dogEarColorArgb);
+    _applyOverlaySize(state.dogEarSize);
     await _applyTrayLabels(state.language);
     try {
       final applied = await ref
@@ -145,6 +148,30 @@ class UserPreferencesController extends _$UserPreferencesController {
     ref.read(overlayServiceProvider).updateColor(Color(argb));
   }
 
+  /// Previews a dog ear size while dragging without persisting it.
+  void previewDogEarSize(int size) {
+    final normalized = clampOverlayLogicalSize(size);
+    if (state.dogEarSize == normalized) return;
+    _sizePreviewActive = true;
+    _applyOverlaySize(normalized);
+    state = state.copyWith(dogEarSize: normalized);
+  }
+
+  /// Applies the selected dog ear size to existing overlays and persists it.
+  Future<void> updateDogEarSize(int size) async {
+    final normalized = clampOverlayLogicalSize(size);
+    if (!_sizePreviewActive && state.dogEarSize == normalized) return;
+    _sizePreviewActive = false;
+    _applyOverlaySize(normalized);
+    await _commit(state.copyWith(dogEarSize: normalized));
+  }
+
+  void _applyOverlaySize(int size) {
+    ref
+        .read(overlayServiceProvider)
+        .updateLogicalSize(clampOverlayLogicalSize(size));
+  }
+
   Future<void> updateThemeMode(ThemeMode themeMode) async {
     if (state.themeMode == themeMode) return;
     await _commit(state.copyWith(themeMode: themeMode));
@@ -234,6 +261,8 @@ class UserPreferencesController extends _$UserPreferencesController {
 
     _applyOverlayColor(defaults.dogEarColorArgb);
     _colorPreviewActive = false;
+    _applyOverlaySize(defaults.dogEarSize);
+    _sizePreviewActive = false;
 
     try {
       await ref.read(trayServiceProvider).setVisible(defaults.showTrayIcon);

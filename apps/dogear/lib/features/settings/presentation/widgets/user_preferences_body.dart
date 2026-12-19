@@ -10,6 +10,7 @@ import '../../../../core/widgets/theme_mode_selector.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../platform/hotkey_service.dart';
 import '../../application/user_preferences.dart';
+import 'dog_ear_size_selector.dart';
 import 'language_selector.dart';
 
 class UserPreferencesBody extends ConsumerStatefulWidget {
@@ -196,6 +197,13 @@ class _UserPreferencesBodyState extends ConsumerState<UserPreferencesBody> {
             onTap: () => _pickColor(color),
             child: ColorSwatchCircle(color: color, radius: 20),
           ).mouseRegion(),
+        );
+      case SettingsItem.dogEarSize:
+        return _preferenceTile(
+          context,
+          item: item,
+          contentPadding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+          trailing: const DogEarSizeSelector(),
         );
       case SettingsItem.language:
         return ListTile(

@@ -35,6 +35,7 @@ class NativeOverlayOrchestrator with NativeCallLogger {
   final Map<HWND, HWND> _targetToOverlay = {};
   final Map<HWND, HWND> _overlayToTarget = {};
   final Map<HWND, int> _overlaySizes = {};
+  int _logicalSize = defaultOverlayLogicalSize;
   bool _isClassRegistered = false;
   HINSTANCE? _classInstance;
   final List<int> _hookHandles = [];
@@ -171,6 +172,19 @@ class NativeOverlayOrchestrator with NativeCallLogger {
 
     log('removeTarget', NativeError.getSuccessWin32Result(true));
     return true;
+  }
+
+  /// Updates the logical overlay size and resizes every tracked overlay.
+  void updateOverlayLogicalSize(int logicalSize) {
+    final nextSize = clampOverlayLogicalSize(logicalSize);
+    if (nextSize == _logicalSize) return;
+    _logicalSize = nextSize;
+
+    for (final entry in _targetToOverlay.entries) {
+      _updateOverlayPosition(entry.key, entry.value);
+    }
+
+    log('updateOverlayLogicalSize', NativeError.noneResult);
   }
 
   /// Updates overlay color.
@@ -356,8 +370,10 @@ class NativeOverlayOrchestrator with NativeCallLogger {
     }
   }
 
-  int _overlaySizeForTarget(HWND targetHwnd) =>
-      overlayPixelSizeForDpi(GetDpiForWindow(targetHwnd));
+  int _overlaySizeForTarget(HWND targetHwnd) => overlayPixelSizeForDpi(
+    GetDpiForWindow(targetHwnd),
+    logicalSize: _logicalSize,
+  );
 
   List<math.Point<int>> _overlayPoints(int size) => [
     math.Point(0, 0),

@@ -125,6 +125,34 @@ void main() {
     },
   );
 
+  test('dog ear size previews live and persists when committed', () async {
+    final harness = TestHarness();
+    addTearDown(harness.dispose);
+    final controller = harness.container.read(
+      userPreferencesControllerProvider.notifier,
+    );
+
+    controller.previewDogEarSize(32);
+
+    expect(
+      harness.container.read(userPreferencesControllerProvider).dogEarSize,
+      32,
+    );
+    expect(harness.overlay.overlaySizes.last, 32);
+    expect(harness.store.data, isEmpty);
+
+    await controller.updateDogEarSize(32);
+
+    expect(harness.store.data[storageKey]!['dogEarSize'], 32);
+    await controller.updateDogEarSize(99);
+
+    expect(
+      harness.container.read(userPreferencesControllerProvider).dogEarSize,
+      UserPrefsDefaults.dogEarSizeMax,
+    );
+    expect(harness.overlay.overlaySizes.last, UserPrefsDefaults.dogEarSizeMax);
+  });
+
   test('updateLanguage persists and updates tray labels immediately', () async {
     final harness = TestHarness();
     addTearDown(harness.dispose);
@@ -306,6 +334,7 @@ void main() {
     () async {
       final initial = UserPreferencesState.initialize().copyWith(
         dogEarColorArgb: 0xFF8F4C33,
+        dogEarSize: 28,
       );
       final harness = TestHarness(initial: initial);
       addTearDown(harness.dispose);
@@ -317,6 +346,7 @@ void main() {
 
       expect(harness.hotkeys.registered, [initial.shortcut]);
       expect(harness.overlay.colors.last, const Color(0xFF8F4C33));
+      expect(harness.overlay.overlaySizes.last, 28);
       expect(harness.autostart.calls, [false]);
 
       harness.hotkeys.bindings[initial.shortcut]!.call();
@@ -346,6 +376,7 @@ void main() {
     final initial = UserPreferencesState.initialize().copyWith(
       shortcut: nextShortcut,
       dogEarColorArgb: 0xFF000000,
+      dogEarSize: 36,
       closeToTray: false,
       showTrayIcon: false,
       autostart: true,
@@ -367,6 +398,7 @@ void main() {
     final state = harness.container.read(userPreferencesControllerProvider);
     expect(state.shortcut?.key, UserPrefsDefaults.shortcutDefault.key);
     expect(state.dogEarColorArgb, UserPrefsDefaults.dogEarColorArgbDefault);
+    expect(state.dogEarSize, UserPrefsDefaults.dogEarSizeDefault);
     expect(state.closeToTray, UserPrefsDefaults.closeToTrayDefault);
     expect(state.showTrayIcon, UserPrefsDefaults.showTrayIconDefault);
     expect(state.autostart, UserPrefsDefaults.autostartDefault);
@@ -379,6 +411,10 @@ void main() {
     expect(
       harness.overlay.colors.last,
       const Color(UserPrefsDefaults.dogEarColorArgbDefault),
+    );
+    expect(
+      harness.overlay.overlaySizes.last,
+      UserPrefsDefaults.dogEarSizeDefault,
     );
     expect(harness.tray.visible, isTrue);
     expect(harness.autostart.enabled, isFalse);

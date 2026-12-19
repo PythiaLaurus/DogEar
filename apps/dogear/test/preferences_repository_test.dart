@@ -12,6 +12,7 @@ void main() {
     test('round-trips all fields', () {
       final prefs = UserPreferencesState.initialize().copyWith(
         dogEarColorArgb: 0xFF112233,
+        dogEarSize: 30,
         closeToTray: false,
         showTrayIcon: false,
         autostart: true,
@@ -28,6 +29,7 @@ void main() {
       final restored = UserPreferencesState.fromJson(prefs.toJson());
 
       expect(restored.dogEarColorArgb, 0xFF112233);
+      expect(restored.dogEarSize, 30);
       expect(restored.closeToTray, isFalse);
       expect(restored.showTrayIcon, isFalse);
       expect(restored.autostart, isTrue);
@@ -49,12 +51,14 @@ void main() {
         final json = UserPreferencesState.initialize().toJson()
           ..remove('themeMode')
           ..remove('language')
+          ..remove('dogEarSize')
           ..remove('autoPinApps');
 
         final restored = UserPreferencesState.fromJson(json);
 
         expect(restored.themeMode, ThemeMode.system);
         expect(restored.language, AppLanguage.system);
+        expect(restored.dogEarSize, UserPrefsDefaults.dogEarSizeDefault);
         expect(restored.autoPinApps, isEmpty);
       },
     );

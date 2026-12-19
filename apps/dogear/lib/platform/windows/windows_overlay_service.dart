@@ -36,5 +36,9 @@ class WindowsOverlayService implements OverlayService {
   void updateColor(Color color) => _orchestrator.updateOverlayColor(color);
 
   @override
+  void updateLogicalSize(int logicalSize) =>
+      _orchestrator.updateOverlayLogicalSize(logicalSize);
+
+  @override
   void dispose() => _orchestrator.dispose();
 }

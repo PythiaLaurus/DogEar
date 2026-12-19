@@ -13,5 +13,8 @@ abstract interface class OverlayService {
 
   void updateColor(Color color);
 
+  /// Updates the logical overlay size and resizes all existing overlays.
+  void updateLogicalSize(int logicalSize);
+
   void dispose();
 }

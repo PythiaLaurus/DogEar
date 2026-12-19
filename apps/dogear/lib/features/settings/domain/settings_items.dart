@@ -4,7 +4,11 @@ enum SettingsCategory {
   shortcut(icon: Icons.keyboard, items: [SettingsItem.shortcut]),
   appearance(
     icon: Icons.palette,
-    items: [SettingsItem.dogEarColor, SettingsItem.themeMode],
+    items: [
+      SettingsItem.dogEarColor,
+      SettingsItem.dogEarSize,
+      SettingsItem.themeMode,
+    ],
   ),
   system(
     icon: Icons.settings,
@@ -26,6 +30,7 @@ enum SettingsCategory {
 enum SettingsItem {
   shortcut,
   dogEarColor,
+  dogEarSize,
   language,
   themeMode,
   closeToTray,
