@@ -65,7 +65,7 @@ class PanelTextButton extends StatelessWidget {
       ),
       visualDensity: VisualDensity.standard,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      minimumSize: Size.zero,
+      minimumSize: const Size(0, 27),
       enabledMouseCursor: SystemMouseCursors.click,
       disabledMouseCursor: MouseCursor.defer,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
