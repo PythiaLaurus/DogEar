@@ -57,7 +57,6 @@ class _DogEarSizeSelectorState extends ConsumerState<DogEarSizeSelector> {
   }
 
   void _handleFocusChanged() {
-    if (mounted) setState(() {});
     if (_focusNode.hasFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_focusNode.hasFocus) return;
@@ -149,42 +148,38 @@ class _DogEarSizeSelectorState extends ConsumerState<DogEarSizeSelector> {
                   !selection.isCollapsed &&
                   selection.start == 0 &&
                   selection.end == value.text.length;
-              return Container(
-                alignment: Alignment.center,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: allSelected ? selectionColor : appColors.primary,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _focusNode.hasFocus ? accent : Colors.transparent,
-                    width: 1,
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _focusNode.requestFocus,
+                child: Container(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: appColors.primary,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                ),
-                child: TextSelectionTheme(
-                  data: TextSelectionTheme.of(context).copyWith(
-                    selectionColor: allSelected
-                        ? Colors.transparent
-                        : selectionColor,
+                  child: TextSelectionTheme(
+                    data: TextSelectionTheme.of(context).copyWith(
+                      selectionColor: allSelected
+                          ? Colors.transparent
+                          : selectionColor,
+                    ),
+                    child: child!,
                   ),
-                  child: child!,
                 ),
               );
             },
             child: SizedBox(
-              height: 28,
+              width: 46,
               child: TextField(
                 controller: _sizeController,
                 focusNode: _focusNode,
                 textAlign: TextAlign.center,
-                textAlignVertical: TextAlignVertical.center,
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 maxLength: 2,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: appTextStyles.control.copyWith(
-                  height: 2,
-                  leadingDistribution: TextLeadingDistribution.even,
-                ),
+                style: appTextStyles.control,
                 cursorColor: accent,
                 cursorWidth: 1.5,
                 cursorHeight: 16,
