@@ -1,5 +1,3 @@
-import 'dart:ui' show Color;
-
 import 'package:dogear/features/settings/application/user_preferences.dart';
 import 'package:dogear/features/window_pinning/application/window_pinning_controller.dart';
 import 'package:dogear/platform/window_service.dart';
@@ -108,18 +106,6 @@ void main() {
       expect(harness.container.read(windowPinningControllerProvider), isEmpty);
     },
   );
-
-  test('updateOverlayColor forwards to overlay service', () {
-    final harness = TestHarness();
-    addTearDown(harness.dispose);
-    final controller = harness.container.read(
-      windowPinningControllerProvider.notifier,
-    );
-
-    controller.updateOverlayColor(const Color(0xFF123456));
-
-    expect(harness.overlay.colors, [const Color(0xFF123456)]);
-  });
 
   test('unpinMany removes selected windows, overlays, and topmost state', () {
     final harness = TestHarness();

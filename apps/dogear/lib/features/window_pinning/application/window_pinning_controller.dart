@@ -1,5 +1,3 @@
-import 'dart:ui' show Color;
-
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -97,10 +95,6 @@ class WindowPinningController extends _$WindowPinningController {
     for (final handle in handles.toList(growable: false)) {
       unpin(handle);
     }
-  }
-
-  void updateOverlayColor(Color color) {
-    ref.read(overlayServiceProvider).updateColor(color);
   }
 
   void _reconcileAutoPinApps(List<AutoPinApp> apps) {
