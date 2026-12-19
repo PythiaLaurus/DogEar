@@ -139,49 +139,69 @@ class _DogEarSizeSelectorState extends ConsumerState<DogEarSizeSelector> {
         SizedBox(
           width: 46,
           height: 40,
-          child: Container(
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: appColors.primary,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: _focusNode.hasFocus ? accent : Colors.transparent,
-                width: 1,
-              ),
-            ),
-            child: TextSelectionTheme(
-              data: TextSelectionTheme.of(
-                context,
-              ).copyWith(selectionColor: selectionColor),
-              child: SizedBox(
-                height: 20,
-                child: TextField(
-                  controller: _sizeController,
-                  focusNode: _focusNode,
-                  textAlign: TextAlign.center,
-                  textAlignVertical: TextAlignVertical.center,
-                  keyboardType: TextInputType.number,
-                  textInputAction: TextInputAction.done,
-                  maxLength: 2,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  style: appTextStyles.control,
-                  cursorColor: accent,
-                  cursorWidth: 1.5,
-                  onSubmitted: (_) {
-                    _commitTypedSize();
-                    _focusNode.unfocus();
-                  },
-                  onTapOutside: (_) => _focusNode.unfocus(),
-                  decoration: const InputDecoration(
-                    counterText: '',
-                    isDense: true,
-                    isCollapsed: true,
-                    contentPadding: EdgeInsets.zero,
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _sizeController,
+            builder: (context, value, child) {
+              final selection = value.selection;
+              final allSelected =
+                  value.text.isNotEmpty &&
+                  selection.isValid &&
+                  !selection.isCollapsed &&
+                  selection.start == 0 &&
+                  selection.end == value.text.length;
+              return Container(
+                alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: allSelected ? selectionColor : appColors.primary,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: _focusNode.hasFocus ? accent : Colors.transparent,
+                    width: 1,
                   ),
+                ),
+                child: TextSelectionTheme(
+                  data: TextSelectionTheme.of(context).copyWith(
+                    selectionColor: allSelected
+                        ? Colors.transparent
+                        : selectionColor,
+                  ),
+                  child: child!,
+                ),
+              );
+            },
+            child: SizedBox(
+              height: 28,
+              child: TextField(
+                controller: _sizeController,
+                focusNode: _focusNode,
+                textAlign: TextAlign.center,
+                textAlignVertical: TextAlignVertical.center,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                maxLength: 2,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: appTextStyles.control.copyWith(
+                  height: 2,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+                cursorColor: accent,
+                cursorWidth: 1.5,
+                cursorHeight: 16,
+                onSubmitted: (_) {
+                  _commitTypedSize();
+                  _focusNode.unfocus();
+                },
+                onTapOutside: (_) => _focusNode.unfocus(),
+                decoration: const InputDecoration(
+                  counterText: '',
+                  isDense: true,
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                  filled: false,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                 ),
               ),
             ),
